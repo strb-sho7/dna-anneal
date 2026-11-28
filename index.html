@@ -108,6 +108,18 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .panel{background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
 .panel-h{font-size:13px;font-weight:600;margin-bottom:8px;}
 .panel-sub{font-weight:400;font-size:11px;color:var(--color-text-secondary);margin-left:4px;}
+.panel-h-row{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.panel-h-row .btn-small{font-weight:400;font-size:12px;}
+.bulk-box{border:1px solid var(--color-border-primary);border-radius:8px;padding:8px;margin-bottom:10px;background:var(--color-background-secondary);}
+.bulk-box[hidden]{display:none;}
+.bulk-box textarea{width:100%;font-family:var(--font-mono);font-size:12px;padding:6px;border:1px solid var(--color-border-primary);border-radius:6px;background:var(--color-background-primary);color:var(--color-text-primary);resize:vertical;}
+.bulk-preview{font-size:12px;margin:6px 0;}
+.bulk-preview table{border-collapse:collapse;width:100%;}
+.bulk-preview td,.bulk-preview th{padding:3px 4px;border-bottom:0.5px solid var(--color-border-tertiary);text-align:left;vertical-align:top;}
+.bulk-preview th{font-weight:500;color:var(--color-text-secondary);font-size:11px;}
+.bulk-preview .bp-seq{font-family:var(--font-mono);font-size:11px;word-break:break-all;}
+.bulk-preview .bp-warn{color:var(--color-text-warning);font-size:11px;}
+.bulk-actions{display:flex;gap:6px;flex-wrap:wrap;}
 .small-row{font-size:12px;color:var(--color-text-secondary);gap:4px;}
 .small-row input{font-size:12px;}
 .strand{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto auto;gap:4px 6px;align-items:center;margin-bottom:10px;}
@@ -172,7 +184,16 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 <div class="app">
 <aside class="side">
   <section class="panel">
-    <div class="panel-h">1. 鎖（5′→3′）</div>
+    <div class="panel-h panel-h-row">1. 鎖（5′→3′）<button class="btn-small" onclick="bulkOpen()" title="複数の配列をまとめて入力">まとめて貼り付け</button></div>
+    <div id="bulk-box" class="bulk-box" hidden>
+      <textarea id="bulk-text" rows="9" spellcheck="false" placeholder="1 行に 1 本ずつ「名前, 配列」または「名前 配列」で入力&#10;例:&#10;Top, GGCGACATTACCTTAAAGCGTAGTTGGGTG&#10;Bottom CACCCAACTACGCTTGTGACTTTGAGCTGA&#10;&#10;名前は省略可。FASTA（&gt;名前 の次の行に配列）や、&#10;表計算からのコピー（名前・配列・濃度 µM の列）も読み取れます。" oninput="bulkPreview()"></textarea>
+      <div id="bulk-preview" class="bulk-preview"></div>
+      <div class="bulk-actions">
+        <button id="bulk-replace" onclick="bulkApply(true)">入力（今の鎖と置き換え）</button>
+        <button id="bulk-append" class="btn-small" onclick="bulkApply(false)">後ろに追加</button>
+        <button class="btn-small" onclick="bulkClose()">キャンセル</button>
+      </div>
+    </div>
     <div id="strands-list"></div>
     <button class="btn-add" onclick="addStrand()">+ 鎖を追加</button>
   </section>
@@ -611,6 +632,106 @@ function renderStrands(){
 }
 function clearSeq(i){strands[i].seq='';var inp=document.getElementById('seq-'+i);if(inp){inp.value='';onSeqChange(i);setTimeout(function(){inp.focus();if(inp.setSelectionRange)inp.setSelectionRange(0,0);},0);}else{onSeqChange(i);}}
 function updateBadge(i){var b=document.getElementById('badge-'+i);if(b)b.textContent=strands[i].seq.length+' nt';}
+// ---- bulk input (v73): FASTA / one per line / spreadsheet columns ----
+function bulkCleanSeq(t){
+  var raw=String(t||'').replace(/5['′’`]?\s*-?|-?\s*3['′’`]?/g,' ');
+  var kept=raw.replace(/[\s\-\d]/g,'');
+  var seq=kept.toUpperCase().replace(/[^ACGTU]/g,'');
+  return{seq:seq,bad:kept.length-seq.length};
+}
+function bulkSeqLike(tok,minLen){
+  var c=String(tok).replace(/^5['′’`]?-?|-?3['′’`]?$/g,'').replace(/[\s\-]/g,'');
+  return c.length>=minLen&&/^[ACGTUacgtu]+$/.test(c);
+}
+function bulkParse(txt){
+  var lines=String(txt||'').replace(/\r/g,'').split('\n'),out=[];
+  if(lines.some(function(l){return /^\s*>/.test(l);})){
+    var cur=null;
+    lines.forEach(function(l){
+      if(/^\s*>/.test(l)){if(cur)out.push(cur);cur={name:l.replace(/^\s*>\s*/,'').trim(),raw:''};}
+      else if(cur)cur.raw+=l;
+      else if(l.trim())out.push({name:'',raw:l});
+    });
+    if(cur)out.push(cur);
+    return out.map(function(r){var c=bulkCleanSeq(r.raw);return{name:r.name,seq:c.seq,bad:c.bad,conc:null};});
+  }
+  lines.forEach(function(l){
+    if(!l.trim())return;
+    var name='',seqTxt='',conc=null;
+    if(/[\t,;]/.test(l)){
+      var cols=l.split(/[\t,;]/).map(function(c){return c.trim();}).filter(function(c){return c!=='';});
+      var si=-1;cols.forEach(function(c,i){if(bulkSeqLike(c,4)&&(si<0||c.length>cols[si].length))si=i;});
+      if(si<0){si=0;}
+      seqTxt=cols[si];
+      cols.forEach(function(c,i){
+        if(i===si)return;
+        var m=c.match(/^([\d.]+)\s*(µM|uM|μM)?$/i);
+        if(m&&i>si&&conc==null)conc=parseFloat(m[1]);
+        else if(!name)name=c;
+      });
+    }else{
+      var toks=l.trim().split(/\s+/);
+      var seqToks=toks.filter(function(t){return bulkSeqLike(t,1);});
+      if(seqToks.length===toks.length){seqTxt=toks.join('');}
+      else{
+        // the sequence is the longest run of consecutive sequence-like tokens (allows 'GGCGA CATTA ...')
+        var best=[0,0],i0=-1;
+        for(var i=0;i<=toks.length;i++){
+          var ok=i<toks.length&&bulkSeqLike(toks[i],1);
+          if(ok&&i0<0)i0=i;
+          if(!ok&&i0>=0){var len=toks.slice(i0,i).join('').length;if(len>toks.slice(best[0],best[1]).join('').length)best=[i0,i];i0=-1;}
+        }
+        if(best[1]===best[0])best=[toks.length-1,toks.length];
+        seqTxt=toks.slice(best[0],best[1]).join('');
+        name=toks.slice(0,best[0]).concat(toks.slice(best[1])).join(' ');
+      }
+    }
+    var c=bulkCleanSeq(seqTxt);
+    out.push({name:name,seq:c.seq,bad:c.bad,conc:(conc>0?conc:null)});
+  });
+  return out;
+}
+function bulkOpen(prefill){
+  var b=document.getElementById('bulk-box');b.hidden=false;
+  var t=document.getElementById('bulk-text');if(prefill!=null)t.value=prefill;
+  bulkPreview();t.focus();
+}
+function bulkClose(){document.getElementById('bulk-box').hidden=true;}
+function bulkPreview(){
+  var rows=bulkParse(document.getElementById('bulk-text').value);
+  var pv=document.getElementById('bulk-preview'),ok=rows.filter(function(r){return r.seq.length;});
+  document.getElementById('bulk-replace').disabled=!ok.length;document.getElementById('bulk-append').disabled=!ok.length;
+  if(!rows.length){pv.innerHTML='<span class="tips">配列を貼り付けると、取り込む内容がここに表示されます。</span>';return;}
+  var n0=strands.filter(function(s){return s.seq;}).length;
+  pv.innerHTML='<table><tr><th></th><th>名前</th><th>配列</th><th>nt</th><th>µM</th></tr>'+rows.map(function(r,i){
+    var nm=r.name||('Strand '+(i+1)),w=[];
+    if(!r.seq.length)w.push('配列がないので取り込みません');
+    if(r.bad)w.push('A/T/G/C/U 以外の文字を '+r.bad+' 個除きました');
+    if(r.seq.indexOf('U')>=0)w.push('U は T として計算します');
+    return '<tr><td>'+(i+1)+'</td><td>'+anEsc(nm)+'</td><td class="bp-seq">'+(r.seq.length>36?r.seq.slice(0,18)+'…'+r.seq.slice(-12):r.seq)+(w.length?'<div class="bp-warn">'+w.join('。')+'</div>':'')+'</td><td>'+r.seq.length+'</td><td>'+(r.conc!=null?r.conc:'1')+'</td></tr>';
+  }).join('')+'</table>'+(ok.length>6?'<div class="bp-warn">鎖が 7 本以上になると、予測の計算に時間がかかることがあります。</div>':(ok.length+n0>6?'<div class="bp-warn">「後ろに追加」では鎖が '+(ok.length+n0)+' 本になり、予測の計算に時間がかかることがあります。</div>':''));
+}
+function bulkApply(replace){
+  var rows=bulkParse(document.getElementById('bulk-text').value).filter(function(r){return r.seq.length;});
+  if(!rows.length)return;
+  if(replace)strands=[];
+  else strands=strands.filter(function(s){return s.seq;});
+  var base=strands.length;
+  rows.forEach(function(r,i){strands.push({id:'S'+sid++,name:r.name||('Strand '+(base+i+1)),seq:r.seq,conc:r.conc!=null?r.conc:1});});
+  appliedKeys={};pairs=[];if(typeof AUTO!=='undefined')AUTO.off={};
+  if(typeof AN!=='undefined')AN.last=null;
+  document.getElementById('shape-select').value='auto';
+  renderStrands();bulkClose();document.getElementById('bulk-text').value='';
+  runDetect();
+}
+// pasting several sequences into one sequence box opens the bulk box instead
+document.addEventListener('paste',function(e){
+  var t=e.target;if(!t||!t.classList||!t.classList.contains('seq-input'))return;
+  var txt=(e.clipboardData||window.clipboardData).getData('text');
+  if(!txt)return;
+  var n=bulkParse(txt).filter(function(r){return r.seq.length;}).length;
+  if(n>1||/^\s*>/.test(txt)){e.preventDefault();bulkOpen(txt);}
+});
 function addStrand(){
   strands.push({id:'S'+sid++,name:'Strand '+(strands.length+1),seq:'',conc:1});
   renderStrands();
