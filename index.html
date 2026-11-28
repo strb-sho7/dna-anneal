@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNA Anneal</title>
+<meta name="description" content="分岐 DNA（Flap・Fork・Holliday junction など）の設計とアニーリング結果の予測をブラウザだけで行うツール">
+<style>
+:root{
+  --font-sans:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --color-text-primary:#1f1f1f;--color-text-secondary:#5f6368;
+  --color-text-danger:#b3261e;--color-text-success:#1b6e2a;--color-text-warning:#8a5a00;
+  --color-background-primary:#ffffff;--color-background-secondary:#f3f4f6;
+  --color-background-success:#eaf6ec;--color-background-warning:#fff5e0;
+  --color-border-primary:#c7c9cc;--color-border-tertiary:#e2e4e7;--color-border-success:#9bd3a5;--color-border-warning:#f0c66b;
+  --border-radius-md:6px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --color-text-primary:#e8eaed;--color-text-secondary:#a8adb3;
+    --color-text-danger:#f2b8b5;--color-text-success:#8fd19e;--color-text-warning:#f3c56b;
+    --color-background-primary:#17181a;--color-background-secondary:#24262a;
+    --color-background-success:#1d3324;--color-background-warning:#3a2e14;
+    --color-border-primary:#4a4d52;--color-border-tertiary:#33363a;--color-border-success:#3f7a4c;--color-border-warning:#7a6026;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --color-text-primary:#e8eaed;--color-text-secondary:#a8adb3;
+  --color-text-danger:#f2b8b5;--color-text-success:#8fd19e;--color-text-warning:#f3c56b;
+  --color-background-primary:#17181a;--color-background-secondary:#24262a;
+  --color-background-success:#1d3324;--color-background-warning:#3a2e14;
+  --color-border-primary:#4a4d52;--color-border-tertiary:#33363a;--color-border-success:#3f7a4c;--color-border-warning:#7a6026;
+  color-scheme:dark;
+}
+html,body{overflow-x:hidden;}
+button{font:inherit;font-size:13px;padding:4px 12px;border:1px solid var(--color-border-primary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;}
+button:hover{filter:brightness(0.96);}
+input,select{font:inherit;padding:3px 6px;border:1px solid var(--color-border-primary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);}
+.app-header{max-width:1500px;margin:0 auto;padding:16px 0 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:1px solid var(--color-border-tertiary);}
+.app-header h1{font-size:20px;font-weight:600;}
+.app-header p{font-size:13px;color:var(--color-text-secondary);}
+.app-header a{font-size:13px;color:inherit;}
+.an-verdict.an-bad{background:color-mix(in srgb, var(--color-text-danger) 12%, transparent);}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1>DNA Anneal</h1>
+  <p>分岐 DNA の設計図とアニーリング予測（ブラウザだけで動作・データは外部に送信しません）</p>
+  <a href="https://github.com/strb-sho7/dna-anneal">GitHub / 使い方</a>
+</header>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);padding:0 16px;background:var(--color-background-primary);color:var(--color-text-primary);}
+.container{padding:1rem 0;max-width:1500px;margin:0 auto;}
+.section{margin-bottom:1.25rem;}
+.label{font-size:13px;color:var(--color-text-secondary);margin-bottom:6px;}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+.btn-small{font-size:12px;padding:4px 10px;}
+.btn-add{font-size:13px;}
+.canvas-outer{border:2px solid #8a8a8a;border-radius:8px;background:#fff;overflow:hidden;position:relative;width:min(100%,1100px);aspect-ratio:1/1;height:auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.5);}
+.tm-note{font-size:12px;color:var(--color-text-secondary);margin-top:4px;}
+.canvas-caption{font-size:12px;color:var(--color-text-secondary);margin:4px 0 8px 2px;}
+.canvas-outer canvas{position:absolute;top:0;left:0;}
+.mismatch{font-size:12px;color:var(--color-text-danger);margin-top:4px;}
+.ok{font-size:12px;color:var(--color-text-success);margin-top:4px;}
+.tips{font-size:12px;color:var(--color-text-secondary);margin-top:8px;line-height:1.6;}
+.candidates{margin-top:6px;}
+.cand-item{display:flex;align-items:center;gap:8px;padding:5px 8px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);margin-bottom:4px;font-size:12px;flex-wrap:wrap;}
+.cand-item:hover{background:var(--color-background-secondary);}
+.cand-item.applied{background:var(--color-background-success);border-color:var(--color-border-success);}
+.cand-apply,.cand-unapply{font-size:11px;padding:3px 8px;}
+.nt-badge{font-size:11px;color:var(--color-text-secondary);background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:2px 7px;min-width:40px;text-align:center;}
+.seq-wrap{position:relative;display:inline-flex;align-items:center;}
+.seq-input{font-family:var(--font-mono);font-size:13px;padding-right:24px!important;width:520px;max-width:calc(100vw - 80px);}
+.seq-clear{position:absolute;right:4px;background:none;border:none;cursor:pointer;font-size:14px;color:var(--color-text-secondary);padding:0 2px;line-height:1;outline:none;}
+.seq-clear:hover{color:var(--color-text-primary);}
+#draw-btn.drawn{background:var(--color-background-success);color:var(--color-text-success);border-color:var(--color-border-success);}
+#draw-btn.stale{background:var(--color-background-warning);color:var(--color-text-warning);border-color:var(--color-border-warning);}
+.an-cond{font-size:12px;color:var(--color-text-secondary,#666);margin:6px 0;}
+.an-verdict{font-size:13px;padding:8px 10px;border-radius:8px;margin:8px 0;line-height:1.6;border:1px solid;}
+.an-good{color:var(--color-text-success,#1b6e2a);}
+.an-warn{color:var(--color-text-warning,#8a5a00);}
+.an-bad{color:var(--color-text-danger,#b3261e);}
+.an-verdict.an-good{background:var(--color-background-success,#eaf6ec);border-color:var(--color-border-success,#9bd3a5);}
+.an-verdict.an-warn{background:var(--color-background-warning,#fff5e0);border-color:var(--color-border-warning,#f0c66b);}
+.an-verdict.an-bad{background:#fdecea;border-color:#f1a9a3;}
+.an-h{font-size:13px;font-weight:500;margin:14px 0 4px;}
+.an-tbl{border-collapse:collapse;font-size:12px;margin:4px 0;}
+.an-tbl th,.an-tbl td{border-bottom:0.5px solid var(--color-border-tertiary,#ddd);padding:4px 8px;text-align:left;vertical-align:top;}
+.an-tbl th{font-weight:500;color:var(--color-text-secondary,#666);font-size:11px;}
+.an-small{font-size:11px;color:var(--color-text-secondary,#666);}
+.an-warn-list{list-style:none;font-size:12px;line-height:1.6;}
+.an-warn-list li{margin:2px 0;}
+.an-chart{width:min(100%,640px);height:auto;display:block;background:#fff;border-radius:6px;}
+.an-legend{font-size:11px;display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px;color:var(--color-text-secondary,#666);}
+.an-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle;}
+.an-model{font-size:11px;color:var(--color-text-secondary,#666);line-height:1.6;margin-top:10px;}
+.an-model summary{cursor:pointer;}
+.conc-input{width:64px;font-size:12px;}
+</style>
+
+<div class="container">
+<div class="section">
+  <div class="label">1. 鎖を入力（5'→3'）</div>
+  <div id="strands-list"></div>
+  <button class="btn-add" onclick="addStrand()">+ 鎖を追加</button>
+</div>
+<div class="section">
+  <div class="label">2. アニーリング領域を自動検出</div>
+  <div class="row">
+    <button class="btn-add" onclick="autoDetect()">★ 自動検出</button>
+    <span style="font-size:12px;color:var(--color-text-secondary)">最小</span>
+    <input type="number" id="min-len" value="10" min="2" max="60" style="width:52px;font-size:12px">
+    <span style="font-size:12px;color:var(--color-text-secondary)">bp以上</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">最小ループ</span>
+    <input type="number" id="min-loop" value="3" min="0" max="60" style="width:52px;font-size:12px">
+    <span style="font-size:12px;color:var(--color-text-secondary)">nt</span>
+  </div>
+  <div id="candidates-list" class="candidates"><div class="tips">「自動検出」を押してください。</div></div>
+  <div class="tm-note">Tm は簡易推定値です。</div>
+</div>
+<div class="section">
+  <div class="label">3. 描画</div>
+  <div class="row">
+    <select id="shape-select" style="font-size:13px">
+      <option value="auto">自動推定</option>
+      <option value="dsDNA">dsDNA</option>
+      <option value="flap">Flap</option>
+      <option value="hj">Holliday Junction</option>
+      <option value="ssFork">ssFork</option>
+      <option value="dsFork">dsFork</option>
+      <option value="hairpin">Hairpin</option>
+    </select>
+    <button id="draw-btn" onclick="draw()">描画</button>
+    <label style="font-size:12px;color:var(--color-text-secondary);display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="show-index" checked onchange="if(lastShape)renderScene();">10nt index</label>
+    <button class="btn-small" onclick="centerView()">中央に合わせる</button>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:4px">ズーム</span>
+    <input type="range" id="zoom-slider" min="30" max="200" value="100" step="5" style="width:80px" oninput="setZoom(+this.value)">
+    <span id="zoom-label" style="font-size:12px;min-width:34px">100%</span>
+    <button class="btn-small" onclick="setZoom(100);centerView()">リセット</button>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">回転</span>
+    <button class="btn-small" onclick="rotateView(-90)">↺ 90°</button>
+    <button class="btn-small" onclick="rotateView(90)">↻ 90°</button>
+    <button class="btn-small" onclick="resetRotation()">0°</button>
+  </div>
+  <div class="canvas-caption">表示枠</div>
+  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas></div>
+  <div id="check-result" class="tips">配列を入力して「描画」を押してください。</div>
+<div class="section">
+  <div class="label">4. アニーリング予測（熱力学平衡モデル）</div>
+  <div class="row">
+    <span style="font-size:12px;color:var(--color-text-secondary)">Na⁺</span><input type="number" id="an-na" value="50" min="0" step="10" style="width:60px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">mM</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:6px">Mg²⁺</span><input type="number" id="an-mg" value="0" min="0" step="1" style="width:52px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">mM</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:6px">評価温度</span><input type="number" id="an-temp" value="25" min="0" max="95" style="width:52px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">°C</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:6px">考慮する最小ヘリックス</span><input type="number" id="an-minbp" value="4" min="3" max="12" style="width:46px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">bp</span>
+    <button class="btn-add" onclick="anRun()" style="margin-left:8px">▶ アニーリングを予測</button>
+  </div>
+  <div class="tips" style="margin-top:0">鎖濃度は 1. の各鎖の µM 欄で設定。2. で Apply した領域を「設計構造」として、それが実際にどれだけ形成されるか・何と競合するかを評価します（Apply が無ければ最安定構造を予測）。</div>
+  <div id="an-result"></div>
+  <details class="an-model"><summary>モデルと限界・参考文献</summary>
+  <div>・95 °C→0 °C の各温度で熱平衡を仮定（ゆっくり冷却した場合の近似）。速い冷却・高濃度での速度論的トラップは扱いません。<br>
+  ・全鎖の全組合せ（各鎖1コピー、ホモ二量体は別途）について、逆平行ヘリックス（WC 対＋孤立した単一ミスマッチ可）を探索し、両立するヘリックスの組合せ（構造）を列挙して分配関数を計算 → 質量作用則で各複合体濃度を解いています（NUPACK と同じ考え方の簡易版）。<br>
+  ・各ヘリックスは2状態（形成/非形成）近似。ただし分岐点付近で重なり合うヘリックスは数 nt 短くした候補も加え、分岐点のずれ・フラップ平衡化を表現しています。<br>・分子間ヘリックスには開始項。同じ複合体内で環を閉じるヘリックスには、2本鎖間なら内部ループ/バルジ（SantaLucia &amp; Hicks 2004）、3本以上なら多分岐ループ（ViennaRNA dna_mathews2004.par: ΔG37 = 3.0 + 0.2×分岐数 + 0.2×不対塩基数, ΔH = 9.0 kcal/mol）の罰則を課します（環上の不対塩基数は近似）。<br>・ダングリングエンド・コアキシャルスタッキング（ニック/分岐点での積み重なりによる安定化）・シュードノット・G-quadruplex 等は未考慮。そのため HJ などは実際より不安定側に、分岐点付近の弱い対合は過大評価される場合があります。<br>
+  ・分岐点移動チェックは、隣接するヘリックス境界で一方の鎖の次の塩基がテンプレートと相補か（＝境界が1 nt 以上ずれうるか）を判定しています。<br>
+  ・最終確認は NUPACK（nupack.org）等の専用ツールとゲル（native PAGE）で行ってください。<br><br>
+  参考文献（パラメータは Primer3 同梱の表と照合）:<br>
+  SantaLucia J Jr. (1998) PNAS 95:1460–1465. doi:10.1073/pnas.95.4.1460（WC 最近接塩基対・開始項・末端AT・塩補正）<br>
+  SantaLucia J Jr, Hicks D. (2004) Annu Rev Biophys Biomol Struct 33:415–440. doi:10.1146/annurev.biophys.32.110601.141800（ヘアピンループ）<br>
+  Allawi HT, SantaLucia J Jr. (1997) Biochemistry 36:10581（G·T）; (1998) Biochemistry 37:2170（G·A）; (1998) Biochemistry 37:9435（A·C）; (1998) Nucleic Acids Res 26:2694（C·T）（単一ミスマッチ）<br>
+  von Ahsen N, Wittwer CT, Schütz E. (2001) Clin Chem 47:1956–1961（Mg²⁺→Na⁺ 換算 [Na⁺]+120√[Mg²⁺]）<br>
+  多分岐ループのパラメータ: ViennaRNA Package の misc/dna_mathews2004.par（RNAstructure 由来の DNA パラメータ）。Lorenz R et al. (2011) Algorithms Mol Biol 6:26. doi:10.1186/1748-7188-6-26<br>
+  Seeman NC. (1982) J Theor Biol 99:237–247（immobile junction の設計原理）<br>
+  Dirks RM, Bois JS, Schaeffer JM, Winfree E, Pierce NA. (2007) SIAM Rev 49:65–88（多鎖系の分配関数と平衡濃度の考え方）</div>
+  </details>
+</div>
+</div>
+
+<script>
+var COLORS={A:'#D85A30',T:'#185FA5',G:'#3B6D11',C:'#993556'};
+var SC=['#D85A30','#185FA5','#3B6D11','#993556','#534AB7','#0F6E56'];
+var BP0=13,GAP0=2,BH0=16;
+var zoom=1,BP=BP0,GAP=GAP0,BH=BH0,ST=BP+GAP;
+var panX=0,panY=0,dragging=false,dsx=0,dsy=0,psx=0,psy=0;
+var offscreen=null,offW=0,offH=0,lastShape=null,lastHJModel=null;
+var textOps=[];
+var viewRotation=0;
+
+function setZoom(pct){
+  zoom=pct/100;BP=Math.round(BP0*zoom);GAP=Math.max(1,Math.round(GAP0*zoom));BH=Math.round(BH0*zoom);ST=BP+GAP;
+  document.getElementById('zoom-slider').value=pct;
+  document.getElementById('zoom-label').textContent=pct+'%';
+  if(lastShape)renderScene();
+}
+function centerView(){
+  if(!offscreen)return;
+  var outer=document.getElementById('canvas-outer');
+  var dims=getRotDims();
+  panX=Math.round((outer.clientWidth-dims.w)/2);
+  panY=Math.round((outer.clientHeight-dims.h)/2);
+  blit();
+}
+function getRotDims(){
+  if(viewRotation%180===0)return {w:offW,h:offH};
+  return {w:offH,h:offW};
+}
+function rotateView(delta){
+  viewRotation=(viewRotation+delta+360)%360;
+  centerView();
+}
+function resetRotation(){
+  viewRotation=0;
+  centerView();
+}
+function drawTextFixed(ctx,text,x,y,opts){
+  opts=opts||{};
+  ctx.save();
+  if(opts.font)ctx.font=opts.font;
+  if(opts.fillStyle)ctx.fillStyle=opts.fillStyle;
+  ctx.textAlign=opts.textAlign||'center';
+  ctx.textBaseline=opts.textBaseline||'middle';
+  ctx.translate(x,y);
+  ctx.fillText(text,0,0);
+  ctx.restore();
+}
+function initPan(){
+  var cv=document.getElementById('cv');cv.style.cursor='grab';
+  cv.addEventListener('mousedown',function(e){dragging=true;dsx=e.clientX;dsy=e.clientY;psx=panX;psy=panY;cv.style.cursor='grabbing';e.preventDefault();});
+  window.addEventListener('mousemove',function(e){if(!dragging)return;panX=psx+(e.clientX-dsx);panY=psy+(e.clientY-dsy);blit();});
+  window.addEventListener('mouseup',function(){dragging=false;document.getElementById('cv').style.cursor='grab';});
+  cv.addEventListener('touchstart',function(e){var t=e.touches[0];dragging=true;dsx=t.clientX;dsy=t.clientY;psx=panX;psy=panY;},{passive:true});
+  window.addEventListener('touchmove',function(e){if(!dragging)return;var t=e.touches[0];panX=psx+(t.clientX-dsx);panY=psy+(t.clientY-dsy);blit();},{passive:true});
+  window.addEventListener('touchend',function(){dragging=false;});
+}
+function transformTextPoint(x,y){
+  if(viewRotation===0)return {x:Math.round(panX)+x,y:Math.round(panY)+y};
+  if(viewRotation===90)return {x:Math.round(panX)+offH-y,y:Math.round(panY)+x};
+  if(viewRotation===180)return {x:Math.round(panX)+offW-x,y:Math.round(panY)+offH-y};
+  return {x:Math.round(panX)+y,y:Math.round(panY)+offW-x};
+}
+function blit(){
+  var outer=document.getElementById('canvas-outer');
+  var vw=outer.clientWidth,vh=outer.clientHeight;
+  var cv=document.getElementById('cv');
+  if(cv.width!==vw||cv.height!==vh){cv.width=vw;cv.height=vh;cv.style.width=vw+'px';cv.style.height=vh+'px';}
+  var ctx=cv.getContext('2d');ctx.clearRect(0,0,vw,vh);
+  if(offscreen){
+    ctx.save();
+    ctx.translate(Math.round(panX),Math.round(panY));
+    if(viewRotation===0){
+      ctx.drawImage(offscreen,0,0);
+    } else if(viewRotation===90){
+      ctx.translate(offH,0);
+      ctx.rotate(Math.PI/2);
+      ctx.drawImage(offscreen,0,0);
+    } else if(viewRotation===180){
+      ctx.translate(offW,offH);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(offscreen,0,0);
+    } else if(viewRotation===270){
+      ctx.translate(0,offW);
+      ctx.rotate(-Math.PI/2);
+      ctx.drawImage(offscreen,0,0);
+    }
+    ctx.restore();
+    for(var i=0;i<textOps.length;i++){
+      var op=textOps[i], pt=transformTextPoint(op.x,op.y);
+      ctx.save();
+      if(op.font)ctx.font=op.font;
+      if(op.fillStyle)ctx.fillStyle=op.fillStyle;
+      ctx.textAlign=op.textAlign||'center';
+      ctx.textBaseline=op.textBaseline||'middle';
+      if(op.maxWidth!==undefined)ctx.fillText(op.text,pt.x,pt.y,op.maxWidth);
+      else ctx.fillText(op.text,pt.x,pt.y);
+      ctx.restore();
+    }
+  }
+}
+
+var strands=[
+  {id:'S1',name:'Strand 1',seq:'GGCGACATTACCTTAAAGCGTAGTTGGGTG',conc:1},
+  {id:'S2',name:'Strand 2',seq:'CACCCAACTACGCTTGTGACTTTGAGCTGA',conc:1},
+  {id:'S3',name:'Strand 3',seq:'TCAGCTCAAAGTCACTGATAACGTAGGGAC',conc:1},
+  {id:'S4',name:'Strand 4',seq:'GTCCCTACGTTATCATAAGGTAATGTCGCC',conc:1},
+];
+var pairs=[],sid=5,appliedKeys={};
+
+function comp(b){return{A:'T',T:'A',G:'C',C:'G'}[b.toUpperCase()]||'?';}
+function calcTm(seq){
+  seq=(seq||'').toUpperCase().replace(/[^ATGC]/g,'');
+  var n=seq.length;if(!n)return null;
+  var gc=(seq.match(/[GC]/g)||[]).length;
+  var at=n-gc;
+  var tm=(n<14)?(2*at+4*gc):(64.9+41*(gc-16.4)/n);
+  return Math.round(tm*10)/10;
+}
+function checkPair(s1,s2,ap){
+  if(s1.length!==s2.length)return{ok:false,msg:'長さ不一致('+s1.length+' vs '+s2.length+')'};
+  var sc=ap?s2.split('').reverse().join(''):s2;var mm=[];
+  for(var i=0;i<s1.length;i++)if(comp(s1[i])!==sc[i].toUpperCase())mm.push(i+1);
+  return mm.length===0?{ok:true,msg:'相補性: OK'}:{ok:false,msg:'ミスマッチ: '+mm.length+'箇所'};
+}
+function findRegions(seq1,seq2,minLen){
+  var res=[],s1=seq1.toUpperCase(),s2r=seq2.toUpperCase().split('').reverse().join('');
+  for(var i=0;i<s1.length;i++){
+    for(var j=0;j<s2r.length;j++){
+      var len=0;
+      while(i+len<s1.length&&j+len<s2r.length&&comp(s1[i+len])===s2r[j+len])len++;
+      if(len>=minLen)res.push({from1:i,to1:i+len,from2:seq2.length-1-j-len+1,to2:seq2.length-1-j+1,len:len,antiparallel:true});
+    }
+  }
+  var maximal=res.filter(function(r,ri){return !res.some(function(o,oi){
+    return oi!==ri&&o.from1<=r.from1&&o.to1>=r.to1&&o.from2<=r.from2&&o.to2>=r.to2;
+  });});
+  maximal.sort(function(a,b){
+    if(b.len!==a.len)return b.len-a.len;
+    if(a.from1!==b.from1)return a.from1-b.from1;
+    return a.from2-b.from2;
+  });
+  var chosen=[];
+  function overlap(a1,a2,b1,b2){return Math.max(a1,b1)<Math.min(a2,b2);}
+  maximal.forEach(function(r){
+    var conflict=chosen.some(function(c){
+      return overlap(r.from1,r.to1,c.from1,c.to1)||overlap(r.from2,r.to2,c.from2,c.to2);
+    });
+    if(!conflict)chosen.push(r);
+  });
+  return chosen.sort(function(a,b){
+    if(a.from1!==b.from1)return a.from1-b.from1;
+    return a.from2-b.from2;
+  });
+}
+
+function findHairpins(seq,minLen,minLoop){
+  var s=(seq||'').toUpperCase();
+  var n=s.length,res=[];
+  for(var i=0;i<n;i++){
+    for(var j=i+2*minLen+minLoop-1;j<n;j++){
+      var maxLen=Math.min(Math.floor((j-i+1-minLoop)/2), j+1, n-i);
+      var len=0;
+      while(len<maxLen && comp(s[i+len])===s[j-len]) len++;
+      if(len>=minLen){
+        var from2=j-len+1, to2=j+1;
+        var loopLen=from2-(i+len);
+        if(loopLen>=minLoop){
+          res.push({from1:i,to1:i+len,from2:from2,to2:to2,len:len,loopLen:loopLen,antiparallel:true,self:true});
+        }
+      }
+    }
+  }
+  var maximal=res.filter(function(r,ri){return !res.some(function(o,oi){
+    return oi!==ri && o.from1<=r.from1 && o.to1>=r.to1 && o.from2<=r.from2 && o.to2>=r.to2;
+  });});
+  maximal.sort(function(a,b){
+    if(b.len!==a.len)return b.len-a.len;
+    if(a.loopLen!==b.loopLen)return a.loopLen-b.loopLen;
+    return a.from1-b.from1;
+  });
+  return maximal;
+}
+
+
+function pKey(a,b,c,d,e,f){return a+':'+b+'-'+c+'|'+d+':'+e+'-'+f;}
+
+function resetDetectionUI(msg){
+  pairs=[];appliedKeys={};lastShape=null;lastHJModel=null;offscreen=null;
+  document.getElementById('shape-select').value='auto';
+  document.getElementById('candidates-list').innerHTML='<div class="tips">'+(msg||'配列を変更しました。再度「自動検出」を押してください。')+'</div>';
+  document.getElementById('check-result').innerHTML='<div class="tips">配列を入力して「描画」を押してください。</div>';
+  markStale();
+  var cv=document.getElementById('cv');if(cv.getContext){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);}
+}
+function onSeqChange(i){
+  updateBadge(i);resetDetectionUI('配列を変更しました。再度「自動検出」を押してください。');
+}
+function markStale(){var b=document.getElementById('draw-btn');b.textContent='描画';b.className='stale';}
+function markDrawn(){var b=document.getElementById('draw-btn');b.textContent='✓ 描画済み';b.className='drawn';}
+
+function autoDetect(){
+  var minLen=parseInt(document.getElementById('min-len').value)||10;
+  var minLoop=parseInt(document.getElementById('min-loop').value)||0;
+  pairs=[];appliedKeys={};
+  var cl=document.getElementById('candidates-list');cl.innerHTML='';var found=false;
+
+  // intramolecular hairpins
+  for(var i=0;i<strands.length;i++){
+    var s=strands[i]; if(!s.seq) continue;
+    (function(s,i){
+      findHairpins(s.seq,minLen,minLoop).forEach(function(r){
+        found=true;
+        var key=pKey(s.id,r.from1,r.to1,s.id,r.from2,r.to2);
+        var did='cand_'+key.replace(/[^a-z0-9]/gi,'_');
+        var div=document.createElement('div');div.className='cand-item';div.id=did;
+        div.dataset.s1=s.id;div.dataset.f1=r.from1;div.dataset.t1=r.to1;
+        div.dataset.s2=s.id;div.dataset.f2=r.from2;div.dataset.t2=r.to2;
+        div.dataset.key=key;div.dataset.self='1';div.dataset.loop=r.loopLen;
+        var stemSeq=s.seq.slice(r.from1,r.to1);
+        var tm=calcTm(stemSeq);
+        div.dataset.tm=(tm==null?'':tm);
+        div.innerHTML='<span style="color:'+SC[i%6]+';font-weight:500">'+s.name+'</span>'
+          +'<span style="font-size:11px;color:var(--color-text-secondary)">hairpin</span>'
+          +'<span style="font-family:var(--font-mono);font-size:12px">'+(r.from1+1)+'--'+r.to1+'</span>'
+          +'<span style="color:var(--color-text-secondary)">↔</span>'
+          +'<span style="font-family:var(--font-mono);font-size:12px">'+(r.from2+1)+'--'+r.to2+'</span>'
+          +'<span style="font-size:11px;color:var(--color-text-secondary)">'+r.len+'bp / loop '+r.loopLen+' nt</span>'
+          +'<span style="font-size:11px;color:var(--color-text-secondary)">Tm '+tm+'°C</span>'
+          +'<button class="cand-apply" onclick="applyC(\''+did+'\')">Apply</button>';
+        cl.appendChild(div);
+      });
+    })(s,i);
+  }
+
+  // intermolecular pairing
+  for(var i=0;i<strands.length;i++){
+    for(var j=i+1;j<strands.length;j++){
+      var s1=strands[i],s2=strands[j];if(!s1.seq||!s2.seq)continue;
+      (function(s1,s2,i,j){
+        findRegions(s1.seq,s2.seq,minLen).forEach(function(r){
+          found=true;
+          var key=pKey(s1.id,r.from1,r.to1,s2.id,r.from2,r.to2);
+          var did='cand_'+key.replace(/[^a-z0-9]/gi,'_');
+          var div=document.createElement('div');div.className='cand-item';div.id=did;
+          div.dataset.s1=s1.id;div.dataset.f1=r.from1;div.dataset.t1=r.to1;
+          div.dataset.s2=s2.id;div.dataset.f2=r.from2;div.dataset.t2=r.to2;div.dataset.key=key;
+          var tm=calcTm(s1.seq.slice(r.from1,r.to1));
+          div.dataset.tm=(tm==null?'':tm);
+          div.innerHTML='<span style="color:'+SC[i%6]+';font-weight:500">'+s1.name+'</span>'
+            +'<span style="font-family:var(--font-mono);font-size:12px">'+(r.from1+1)+'--'+r.to1+'</span>'
+            +'<span style="color:var(--color-text-secondary)">vs</span>'
+            +'<span style="color:'+SC[j%6]+';font-weight:500">'+s2.name+'</span>'
+            +'<span style="font-family:var(--font-mono);font-size:12px">'+(r.from2+1)+'--'+r.to2+'</span>'
+            +'<span style="font-size:11px;color:var(--color-text-secondary)">'+r.len+'bp</span>'
+            +'<span style="font-size:11px;color:var(--color-text-secondary)">Tm '+tm+'°C</span>'
+            +'<button class="cand-apply" onclick="applyC(\''+did+'\')">Apply</button>';
+          cl.appendChild(div);
+        });
+      })(s1,s2,i,j);
+    }
+  }
+  if(!found)cl.innerHTML='<div class="tips">No complementary regions found.</div>';
+  markStale();
+}
+function applyC(did){
+  var el=document.getElementById(did);if(!el)return;
+  var key=el.dataset.key;if(appliedKeys[key])return;
+  appliedKeys[key]=true;
+  pairs.push({s1:el.dataset.s1,from1:+el.dataset.f1,to1:+el.dataset.t1,
+              s2:el.dataset.s2,from2:+el.dataset.f2,to2:+el.dataset.t2,antiparallel:true,key:key,did:did,tm:(el.dataset.tm?+el.dataset.tm:null),self:(el.dataset.self==='1'),loopLen:(el.dataset.loop?+el.dataset.loop:null)});
+  el.classList.add('applied');
+  var b=el.querySelector('.cand-apply');
+  if(b)b.outerHTML='<span style="font-size:11px;color:var(--color-text-success)">OK</span>'
+    +'<button class="cand-unapply" onclick="unapplyC(\''+did+'\')">解除</button>';
+  draw();
+}
+function unapplyC(did){
+  var el=document.getElementById(did);if(!el)return;
+  var key=el.dataset.key;delete appliedKeys[key];
+  pairs=pairs.filter(function(p){return p.key!==key;});
+  el.classList.remove('applied');
+  var ub=el.querySelector('.cand-unapply');if(ub)ub.outerHTML='<button class="cand-apply" onclick="applyC(\''+did+'\')">Apply</button>';
+  var ss=el.querySelector('span[style*="success"]');if(ss)ss.remove();
+  draw();
+}
+function renderStrands(){
+  var el=document.getElementById('strands-list');el.innerHTML='';
+  strands.forEach(function(s,i){
+    var d=document.createElement('div');d.className='row';
+    d.innerHTML='<span style="font-size:13px;font-weight:500;min-width:20px;color:'+SC[i%6]+'">'+String.fromCharCode(65+i)+'</span>'
+      +'<input type="text" value="'+s.name+'" style="width:90px;font-size:13px" onchange="strands['+i+'].name=this.value">'
+      +'<div class="seq-wrap"><input type="text" value="'+s.seq+'" placeholder="5to3" class="seq-input" id="seq-'+i+'"'
+      +' oninput="strands['+i+'].seq=this.value.toUpperCase().replace(/[^ATGCU]/g,\'\');this.value=strands['+i+'].seq;onSeqChange('+i+')">'
+      +'<button class="seq-clear" onclick="clearSeq('+i+');return false;" onmousedown="event.preventDefault()">×</button></div>'
+      +'<span class="nt-badge" id="badge-'+i+'">'+s.seq.length+' nt</span>'
+      +'<input type="number" class="conc-input" min="0" step="0.1" value="'+(s.conc!=null?s.conc:1)+'" title="濃度 (µM)" onchange="strands['+i+'].conc=parseFloat(this.value)"><span style="font-size:11px;color:var(--color-text-secondary)">µM</span>'
+      +'<button class="btn-small" onclick="removeStrand('+i+')">Del</button>';
+    el.appendChild(d);
+  });
+}
+function clearSeq(i){strands[i].seq='';var inp=document.getElementById('seq-'+i);if(inp){inp.value='';onSeqChange(i);setTimeout(function(){inp.focus();if(inp.setSelectionRange)inp.setSelectionRange(0,0);},0);}else{onSeqChange(i);}}
+function updateBadge(i){var b=document.getElementById('badge-'+i);if(b)b.textContent=strands[i].seq.length+' nt';}
+function addStrand(){
+  strands.push({id:'S'+sid++,name:'Strand '+(strands.length+1),seq:'',conc:1});
+  renderStrands();
+}
+
+function drawHairpin(ctx,OW,OH){
+  var model=buildHairpinModel();
+  if(!model.valid){
+    ctx.font='13px var(--font-sans)';ctx.fillStyle='var(--color-text-secondary)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('Hairpinには1本鎖内の自己相補領域が必要です',OW/2,OH/2);return;
+  }
+  var s=model.strand, ci=getSI(s.id);
+  var cx=Math.round(OW/2), cy=Math.round(OH/2)+Math.round(40*zoom);
+  var sep=Math.round(BH*1.5), stemLen=model.leftStem.length;
+  var xL=cx-sep-BH, xR=cx+sep;
+  var yBottom=cy;
+  var yTop=yBottom-(stemLen-1)*ST;
+  var leftDisp=model.leftStem.split('').reverse().join('');
+  var rightDisp=model.rightStem;
+  drawVStrand(ctx,leftDisp,xL,yTop,1,undefined,undefined,'left',model.pair.to1,-1,ci);
+  drawVStrand(ctx,rightDisp,xR,yTop,1,undefined,undefined,'right',model.pair.from2+1,1,ci);
+  for(var i=0;i<stemLen;i++) hbondH(ctx,yTop+i*ST+BP/2,xL+BH/2,xR+BH/2);
+  var loopY=yTop-Math.round(18*zoom);
+  if(model.loop.length){
+    var loopW=Math.max((model.loop.length-1)*ST, (xR-xL));
+    var loopX=Math.round(cx-loopW/2);
+    for(var i=0;i<model.loop.length;i++){ drawBase(ctx,loopX+i*ST,loopY,model.loop[i],true); drawIndexMarkH(ctx,loopX+i*ST+BP/2,loopY,model.pair.to1+1+i,'above',ci); }
+    drawConn(ctx,xL+BH/2,yTop+BP/2,loopX+BP/2,loopY);
+    drawConn(ctx,xR+BH/2,yTop+BP/2,loopX+(model.loop.length-1)*ST+BP/2,loopY);
+  } else {
+    drawConn(ctx,xL+BH/2,yTop+BP/2,xR+BH/2,yTop+BP/2);
+  }
+  var tailY=yBottom+Math.round(28*zoom);
+  if(model.leftTail.length){
+    var x0=cx-sep-model.leftTail.length*ST-BP-Math.round(10*zoom);
+    drawStrand(ctx,model.leftTail,x0,tailY,1,undefined,undefined,'below',1,ci);
+    fivePrimeLabel(ctx,s.name,x0-4,tailY,'right','middle',ci);
+    drawConn(ctx,x0+model.leftTail.length*ST+2,tailY,xL+BH/2,yBottom+BP/2);
+  } else {
+    fivePrimeLabel(ctx,s.name,xL-4,yBottom+BP+Math.round(6*zoom),'right','top',ci);
+  }
+  if(model.rightTail.length){
+    var xr0=cx+sep+Math.round(10*zoom);
+    drawStrand(ctx,model.rightTail,xr0,tailY,1,undefined,undefined,'below',model.pair.to2+1,ci);
+    drawArrow3(ctx,xr0+model.rightTail.length*ST+Math.round(10*zoom),tailY,'right',SC[ci%6]);
+    drawConn(ctx,xR+BH/2,yBottom+BP/2,xr0-2,tailY);
+  } else {
+    drawArrow3(ctx,xR+BH/2,yBottom+BP+Math.round(16*zoom),'down',SC[ci%6]);
+  }
+  ctx.save();
+  var infoY1=Math.max(18,loopY-Math.round(showIndex()?44:28*zoom));
+  var infoY2=Math.max(34,loopY-Math.round(24*zoom));
+  ctx.font=Math.max(8,Math.round(10*zoom))+'px var(--font-sans)';
+  ctx.fillStyle='var(--color-text-secondary)';ctx.textAlign='center';ctx.textBaseline='middle';
+  drawTextFixed(ctx,'stem ' + stemLen + ' bp / loop ' + model.loop.length + ' nt',cx,infoY1,{font:ctx.font,fillStyle:ctx.fillStyle,textAlign:'center',textBaseline:'middle'});
+  if(showIndex()){
+    ctx.font=Math.max(7,Math.round(9*zoom))+'px var(--font-sans)';
+    drawTextFixed(ctx,'stem: '+(model.pair.from1+1)+'–'+model.pair.to1+' / loop: '+(model.pair.to1+1)+'–'+model.pair.from2,cx,infoY2,{font:ctx.font,fillStyle:ctx.fillStyle,textAlign:'center',textBaseline:'middle'});
+  }
+  ctx.restore();
+}
+
+function removeStrand(i){
+  strands.splice(i,1);
+  renderStrands();
+  resetDetectionUI('鎖を変更しました。再度「自動検出」を押してください。');
+}
+function getS(id){for(var i=0;i<strands.length;i++)if(strands[i].id===id)return strands[i];return null;}
+function getSI(id){for(var i=0;i<strands.length;i++)if(strands[i].id===id)return i;return 0;}
+function getActiveStrands(){return strands.filter(function(s){return s&&s.seq&&s.seq.length>0;});}
+
+function buildPairAdj(ids){
+  var set={};ids.forEach(function(id){set[id]=true;});
+  var adj={};ids.forEach(function(id){adj[id]=[];});
+  pairs.forEach(function(p){
+    if(set[p.s1]&&set[p.s2]&&p.s1!==p.s2){
+      if(adj[p.s1].indexOf(p.s2)<0)adj[p.s1].push(p.s2);
+      if(adj[p.s2].indexOf(p.s1)<0)adj[p.s2].push(p.s1);
+    }
+  });
+  return adj;
+}
+function canonRank(id){
+  var s=getS(id);if(!s)return{num:1e9,name:id,idx:getSI(id)};
+  var m=String(s.name||'').match(/(\d+)(?!.*\d)/);
+  return{num:m?parseInt(m[1],10):1e9,name:String(s.name||id),idx:getSI(id)};
+}
+function sortIds(ids){
+  return ids.slice().sort(function(a,b){
+    var A=canonRank(a),B=canonRank(b);
+    if(A.num!==B.num)return A.num-B.num;
+    if(A.name!==B.name)return A.name.localeCompare(B.name);
+    return A.idx-B.idx;
+  });
+}
+function findPair(a,b){return pairs.filter(function(pp){return(pp.s1===a&&pp.s2===b)||(pp.s1===b&&pp.s2===a);})[0]||null;}
+function pickSeg(pair,sid){
+  if(!pair)return null;
+  if(pair.s1===sid)return{from:pair.from1,to:pair.to1};
+  if(pair.s2===sid)return{from:pair.from2,to:pair.to2};
+  return null;
+}
+function getTopoModel(){
+  var active=getActiveStrands();
+  var ids=sortIds(active.map(function(s){return s.id;}));
+  var adj=buildPairAdj(ids);
+  var deg={};ids.forEach(function(id){deg[id]=(adj[id]||[]).length;});
+  if(ids.length===4){
+    if(ids.every(function(id){return deg[id]===2;})){
+      var start=ids[0],nbs=sortIds(adj[start]);
+      for(var ni=0;ni<nbs.length;ni++){
+        var order=[start,nbs[ni]];
+        while(order.length<4){
+          var cur=order[order.length-1],prev=order[order.length-2];
+          var nx=(adj[cur]||[]).filter(function(x){return x!==prev&&order.indexOf(x)<0;});
+          if(nx.length!==1)break;
+          order.push(nx[0]);
+        }
+        if(order.length===4&&findPair(order[3],order[0]))return{type:'hj',order:order,adj:adj};
+      }
+    }
+    var ds=ids.map(function(id){return deg[id];}).sort().join(',');
+    if(ds==='1,1,2,2'){
+      var ends=sortIds(ids.filter(function(id){return deg[id]===1;}));
+      for(var ei=0;ei<ends.length;ei++){
+        var order=[ends[ei]];
+        while(order.length<4){
+          var cur=order[order.length-1];
+          var nx=sortIds((adj[cur]||[]).filter(function(x){return order.indexOf(x)<0;}));
+          if(nx.length!==1)break;
+          order.push(nx[0]);
+        }
+        if(order.length===4)return{type:'dsFork',order:order,adj:adj};
+      }
+    }
+  }
+  if(ids.length===3){
+    var ds3=ids.map(function(id){return deg[id];}).sort().join(',');
+    if(ds3==='1,1,2'){
+      var ends=sortIds(ids.filter(function(id){return deg[id]===1;}));
+      for(var ei=0;ei<ends.length;ei++){
+        var order=[ends[ei]];
+        while(order.length<3){
+          var cur=order[order.length-1];
+          var nx=sortIds((adj[cur]||[]).filter(function(x){return order.indexOf(x)<0;}));
+          if(nx.length!==1)break;
+          order.push(nx[0]);
+        }
+        if(order.length===3)return{type:'ssFork',order:order,adj:adj};
+      }
+    }
+  }
+  if(ids.length===2&&findPair(ids[0],ids[1]))return{type:'dsDNA',order:ids,adj:adj};
+  return{type:'other',order:ids,adj:adj};
+}
+function detectShape(){
+  var sel=document.getElementById('shape-select').value;
+  if(sel!=='auto')return sel;
+  var active=getActiveStrands();
+  if(active.length===1 && pairs.some(function(p){return p.self && p.s1===active[0].id;})) return 'hairpin';
+  var t=getTopoModel();
+  if(t.type==='hj')return'hj';
+  if(t.type==='dsFork')return'dsFork';
+  if(t.type==='ssFork')return'ssFork';
+  if(t.type==='dsDNA')return'dsDNA';
+  return'flap';
+}
+function buildHairpinModel(){
+  var active=getActiveStrands();
+  if(active.length!==1)return{valid:false};
+  var sid=active[0].id;
+  var hp=pairs.filter(function(p){return p.self && p.s1===sid && p.s2===sid;}).sort(function(a,b){
+    if((b.to1-b.from1)!==(a.to1-a.from1))return (b.to1-b.from1)-(a.to1-a.from1);
+    return (a.loopLen||0)-(b.loopLen||0);
+  })[0];
+  if(!hp)return{valid:false};
+  return {valid:true, strand:active[0], pair:hp, leftStem:active[0].seq.slice(hp.from1,hp.to1), loop:active[0].seq.slice(hp.to1,hp.from2), rightStem:active[0].seq.slice(hp.from2,hp.to2), leftTail:active[0].seq.slice(0,hp.from1), rightTail:active[0].seq.slice(hp.to2)};
+}
+
+function normalizeTwoStrandPair(p,sA,sB){
+  if(!p||!sA||!sB)return null;
+  var a={id:p.s1,seq:sA.seq,name:sA.name,ci:getSI(sA.id),from:p.from1,to:p.to1};
+  var b={id:p.s2,seq:sB.seq,name:sB.name,ci:getSI(sB.id),from:p.from2,to:p.to2};
+  function pack(top,bottom){
+    var dsTop=top.seq.slice(top.from,top.to);
+    var dsBottom=bottom.seq.slice(bottom.from,bottom.to);
+    var rightTop=top.seq.slice(top.to);
+    var rightBottom=bottom.seq.slice(0,bottom.from).split('').reverse().join('');
+    var hiddenLeftTop=top.seq.slice(0,top.from);
+    var hiddenLeftBottom=bottom.seq.slice(bottom.to).split('').reverse().join('');
+    return {
+      top:top,bottom:bottom,
+      dsLen:Math.min(dsTop.length,dsBottom.length),
+      dsTop:dsTop,dsBottom:dsBottom,
+      rightTop:rightTop,rightBottom:rightBottom,
+      hiddenLeftTop:hiddenLeftTop,hiddenLeftBottom:hiddenLeftBottom,
+      topDisplay:dsTop + rightTop,
+      bottomDisplay:dsBottom + rightBottom,
+      rightSS: rightTop.length + rightBottom.length,
+      hiddenLeft: hiddenLeftTop.length + hiddenLeftBottom.length
+    };
+  }
+  var ab=pack(a,b), ba=pack(b,a);
+  // Prefer layouts where visible left overhang is zero and visible right overhang is larger.
+  // If tied, keep the one with less hidden-left content.
+  var choose=ab;
+  if(ba.rightSS>ab.rightSS || (ba.rightSS===ab.rightSS && ba.hiddenLeft<ab.hiddenLeft)) choose=ba;
+  return choose;
+}
+function buildHJModel(){
+  var t=getTopoModel();if(t.type!=='hj')return{valid:false};
+  var ids=t.order.slice();
+  function isContig(a,b){return a&&b&&a.to===b.from;}
+  function scoreOrder(o){
+    var upA=pickSeg(findPair(o[0],o[1]),o[0]), upB=pickSeg(findPair(o[0],o[1]),o[1]);
+    var riA=pickSeg(findPair(o[1],o[2]),o[1]), riB=pickSeg(findPair(o[1],o[2]),o[2]);
+    var dnA=pickSeg(findPair(o[2],o[3]),o[2]), dnB=pickSeg(findPair(o[2],o[3]),o[3]);
+    var leA=pickSeg(findPair(o[3],o[0]),o[3]), leB=pickSeg(findPair(o[3],o[0]),o[0]);
+    if(!(upA&&upB&&riA&&riB&&dnA&&dnB&&leA&&leB))return -1;
+    var s=0;
+    if(isContig(leB,upA))s++;
+    if(isContig(upB,riA))s++;
+    if(isContig(riB,dnA))s++;
+    if(isContig(dnB,leA))s++;
+    return s;
+  }
+  function rotate(arr,k){return arr.slice(k).concat(arr.slice(0,k));}
+  var candidates=[];
+  for(var r=0;r<4;r++)candidates.push(rotate(ids,r));
+  var rev=[ids[0],ids[3],ids[2],ids[1]];
+  for(var r=0;r<4;r++)candidates.push(rotate(rev,r));
+  var best=ids,bestScore=-1;
+  for(var i=0;i<candidates.length;i++){
+    var o=candidates[i];
+    var ok=true;
+    for(var j=0;j<4;j++)if(!findPair(o[j],o[(j+1)%4]))ok=false;
+    if(!ok)continue;
+    var s=scoreOrder(o);
+    if(s>bestScore){bestScore=s;best=o.slice();}
+    if(s===4)break;
+  }
+  var o=best;
+  return{valid:true,order:o,continuityScore:bestScore,arms:{
+    up:{segA:pickSeg(findPair(o[0],o[1]),o[0]),segB:pickSeg(findPair(o[0],o[1]),o[1])},
+    right:{segA:pickSeg(findPair(o[1],o[2]),o[1]),segB:pickSeg(findPair(o[1],o[2]),o[2])},
+    down:{segA:pickSeg(findPair(o[2],o[3]),o[2]),segB:pickSeg(findPair(o[2],o[3]),o[3])},
+    left:{segA:pickSeg(findPair(o[3],o[0]),o[3]),segB:pickSeg(findPair(o[3],o[0]),o[0])}
+  }};
+}
+function buildDSForkModel(){
+  var t=getTopoModel();if(t.type!=='dsFork')return{valid:false};
+  var ids=t.order.slice();
+  var deg={};ids.forEach(function(id){deg[id]=(t.adj[id]||[]).length;});
+  var ends=sortIds(ids.filter(function(id){return deg[id]===1;}));
+  if(ends.length!==2)return{valid:false};
+
+  function pathFrom(start){
+    var order=[start];
+    while(order.length<ids.length){
+      var cur=order[order.length-1];
+      var nx=sortIds((t.adj[cur]||[]).filter(function(x){return order.indexOf(x)<0;}));
+      if(nx.length!==1)break;
+      order.push(nx[0]);
+    }
+    return order;
+  }
+  function scorePath(o){
+    if(o.length!==4)return -1;
+    if(!findPair(o[0],o[1])||!findPair(o[1],o[2])||!findPair(o[2],o[3]))return -1;
+    var sAB_on_B=pickSeg(findPair(o[0],o[1]),o[1]);
+    var sBC_on_B=pickSeg(findPair(o[1],o[2]),o[1]);
+    var sBC_on_C=pickSeg(findPair(o[1],o[2]),o[2]);
+    var sCD_on_C=pickSeg(findPair(o[2],o[3]),o[2]);
+    var sc=0;
+    if(sAB_on_B&&sBC_on_B&&(sAB_on_B.to===sBC_on_B.from || sBC_on_B.to===sAB_on_B.from))sc++;
+    if(sBC_on_C&&sCD_on_C&&(sBC_on_C.to===sCD_on_C.from || sCD_on_C.to===sBC_on_C.from))sc++;
+    return sc;
+  }
+  var candA=pathFrom(ends[0]), candB=pathFrom(ends[1]);
+  function tieKey(o){
+    if(o.length!==4)return '~~~~';
+    var kb=canonRank(o[1]), kc=canonRank(o[2]), ka=canonRank(o[0]), kd=canonRank(o[3]);
+    return [kb.num,kc.num,ka.num,kd.num,kb.name,kc.name,ka.name,kd.name].join('|');
+  }
+  var scoreA=scorePath(candA), scoreB=scorePath(candB);
+  var o;
+  if(scoreB>scoreA)o=candB;
+  else if(scoreA>scoreB)o=candA;
+  else o=(tieKey(candB)<tieKey(candA))?candB:candA;
+  if(scorePath(o)<0)return{valid:false};
+
+  var pAB=findPair(o[0],o[1]), pBC=findPair(o[1],o[2]), pCD=findPair(o[2],o[3]);
+  var sAB_on_A=pickSeg(pAB,o[0]), sAB_on_B=pickSeg(pAB,o[1]);
+  var sBC_on_B=pickSeg(pBC,o[1]), sBC_on_C=pickSeg(pBC,o[2]);
+  var sCD_on_C=pickSeg(pCD,o[2]), sCD_on_D=pickSeg(pCD,o[3]);
+
+  var bForward = sAB_on_B && sBC_on_B && sAB_on_B.to===sBC_on_B.from; // up -> right
+  var cForward = sBC_on_C && sCD_on_C && sBC_on_C.to===sCD_on_C.from; // right -> down
+  if(!(bForward || (sBC_on_B && sAB_on_B && sBC_on_B.to===sAB_on_B.from))) bForward=true;
+  if(!(cForward || (sCD_on_C && sBC_on_C && sCD_on_C.to===sBC_on_C.from))) cForward=true;
+
+  return{
+    valid:true,order:o,
+    ids:{endA:o[0],midA:o[1],midB:o[2],endB:o[3]},
+    segs:{
+      abA:sAB_on_A,abB:sAB_on_B,
+      bcB:sBC_on_B,bcC:sBC_on_C,
+      cdC:sCD_on_C,cdD:sCD_on_D
+    },
+    orient:{midAForward:bForward,midBForward:cForward},
+    arms:{up:{segA:sAB_on_A,segB:sAB_on_B,idA:o[0],idB:o[1]},
+          right:{segA:sBC_on_B,segB:sBC_on_C,idA:o[1],idB:o[2]},
+          down:{segA:sCD_on_C,segB:sCD_on_D,idA:o[2],idB:o[3]}}
+  };
+}
+function buildSSForkModel(){
+  var t=getTopoModel();if(t.type!=='ssFork')return{valid:false};
+  var deg={};t.order.forEach(function(id){deg[id]=(t.adj[id]||[]).length;});
+  var mid=sortIds(t.order.filter(function(id){return deg[id]===2;}))[0];
+  var ends=sortIds(t.order.filter(function(id){return deg[id]===1;}));
+  if(!mid||ends.length!==2)return{valid:false};
+  var o=[ends[0],mid,ends[1]];
+  if(!findPair(o[0],o[1])||!findPair(o[1],o[2])){
+    o=t.order.slice();
+  }
+  var up=findPair(o[0],o[1]),right=findPair(o[1],o[2]);
+  return{valid:true,order:o,
+    up:{s1:o[0],s2:o[1],seg1:pickSeg(up,o[0]),seg2:pickSeg(up,o[1])},
+    right:{s2:o[1],s3:o[2],seg2:pickSeg(right,o[1]),seg3:pickSeg(right,o[2])}};
+}
+
+function draw(){
+  var checks=pairs.map(function(p){
+    var s1=getS(p.s1),s2=getS(p.s2);if(!s1||!s2)return null;
+    return checkPair(s1.seq.slice(p.from1,p.to1),s2.seq.slice(p.from2,p.to2),p.antiparallel);
+  });
+  document.getElementById('check-result').innerHTML=checks.map(function(c,i){
+    var p=pairs[i],tm=(p&&p.tm!=null)?(' / Tm '+p.tm+'°C'):'';
+    return c?'<div class="'+(c.ok?'ok':'mismatch')+'">'+(i+1)+': '+c.msg+tm+'</div>':'';
+  }).join('')||'<div class="tips">No regions selected</div>';
+  lastShape=detectShape();
+  lastHJModel=(lastShape==='hj')?buildHJModel():null;
+  renderScene();centerView();markDrawn();
+}
+
+// ---- primitives ----
+function drawBase(ctx,x,y,base,faded){
+  ctx.save();
+  ctx.globalAlpha=faded?0.35:1.0;
+  ctx.fillStyle=COLORS[base.toUpperCase()]||'#888';
+  ctx.fillRect(x,y-BH/2,BP,BH);
+  ctx.globalAlpha=faded?0.6:1.0;
+  var baseFont='bold '+Math.max(6,Math.round(8*zoom))+'px monospace';
+  drawTextFixed(ctx,base.toUpperCase(),x+BP/2,y,{font:baseFont,fillStyle:'#fff',textAlign:'center',textBaseline:'middle'});
+  ctx.restore();
+}
+function hbondV(ctx,x,y1,y2){
+  ctx.save();ctx.strokeStyle='rgba(100,100,100,0.4)';ctx.lineWidth=Math.max(0.5,zoom);
+  ctx.setLineDash([Math.max(1,Math.round(2*zoom)),Math.max(1,Math.round(2*zoom))]);
+  ctx.beginPath();ctx.moveTo(x+BP/2,y1+BH/2+1);ctx.lineTo(x+BP/2,y2-BH/2-1);ctx.stroke();
+  ctx.setLineDash([]);ctx.restore();
+}
+function hbondH(ctx,y,x1,x2){
+  ctx.save();ctx.strokeStyle='rgba(100,100,100,0.4)';ctx.lineWidth=Math.max(0.5,zoom);
+  ctx.setLineDash([Math.max(1,Math.round(2*zoom)),Math.max(1,Math.round(2*zoom))]);
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+  ctx.setLineDash([]);ctx.restore();
+}
+
+function indexOffset(){return Math.max(18,Math.round(24*zoom));}
+function annotOffset(){return Math.max(34,Math.round(42*zoom));}
+function drawArrow3(ctx,x,y,dir,color){
+  var as=Math.max(5,Math.round(8*zoom));
+  ctx.save();ctx.fillStyle=color;ctx.beginPath();
+  if(dir==='right'){ctx.moveTo(x,y-as/2);ctx.lineTo(x+as,y);ctx.lineTo(x,y+as/2);}
+  else if(dir==='left'){ctx.moveTo(x,y-as/2);ctx.lineTo(x-as,y);ctx.lineTo(x,y+as/2);}
+  else if(dir==='down'){ctx.moveTo(x-as/2,y);ctx.lineTo(x,y+as);ctx.lineTo(x+as/2,y);}
+  else if(dir==='up'){ctx.moveTo(x-as/2,y);ctx.lineTo(x,y-as);ctx.lineTo(x+as/2,y);}
+  ctx.closePath();ctx.fill();ctx.restore();
+}
+function endMark(ctx,text,x,y,align,baseline,ci){
+  var font=Math.max(8,Math.round(10*zoom))+'px var(--font-mono)';
+  drawTextFixed(ctx,text,x,y,{font:font,fillStyle:SC[ci%6],textAlign:align,textBaseline:baseline||'middle'});
+}
+
+
+function fivePrimeLabel(ctx,name,x,y,align,baseline,ci){
+  endMark(ctx,"5' "+name,x,y,align,baseline,ci);
+}
+function strandLabelNear5(ctx,text,x,y,dir,ci){
+  // dir: right,left,up,down ; place label close to 5' side consistently
+  var d=Math.max(16,Math.round(22*zoom));
+  if(dir==='right') nameLabel(ctx,text,x-d,y,'right',ci);
+  else if(dir==='left') nameLabel(ctx,text,x+d,y,'left',ci);
+  else if(dir==='up') nameLabel(ctx,text,x,y+d,'center',ci);
+  else if(dir==='down') nameLabel(ctx,text,x,y-d,'center',ci);
+  else nameLabel(ctx,text,x,y,'left',ci);
+}
+function nameLabel(ctx,text,x,y,align,ci){
+  var font=Math.max(9,Math.round(11*zoom))+'px var(--font-sans)';
+  drawTextFixed(ctx,text,x,y,{font:font,fillStyle:SC[ci%6],textAlign:align,textBaseline:'middle'});
+}
+function lbl(ctx,text,x,y,align,ci){
+  var font=Math.max(7,Math.round(9*zoom))+'px var(--font-mono)';
+  drawTextFixed(ctx,text,x,y,{font:font,fillStyle:SC[ci%6],textAlign:align,textBaseline:'middle'});
+}
+function annotOffset(){return Math.max(10,Math.round(22*zoom));}
+function indexOffset(){return Math.max(8,Math.round(18*zoom));}
+function showIndex(){var el=document.getElementById('show-index');return !el||el.checked;}
+function drawIndexMarkH(ctx,x,y,n,side,ci){
+  if(!showIndex()||n%10!==0)return;
+  var tick=Math.max(5,Math.round(7*zoom)), off=Math.max(9,Math.round(13*zoom));
+  ctx.save();
+  ctx.strokeStyle='rgba(90,90,90,0.65)';ctx.fillStyle=SC[ci%6];ctx.lineWidth=Math.max(0.8,zoom*0.9);
+  ctx.font=Math.max(7,Math.round(9*zoom))+'px var(--font-mono)';ctx.textAlign='center';
+  if(side==='above'){
+    ctx.beginPath();ctx.moveTo(x,y-BH/2-1);ctx.lineTo(x,y-BH/2-tick);ctx.stroke();
+    ctx.textBaseline='bottom';ctx.fillText(String(n),x,y-BH/2-off);
+  }else{
+    ctx.beginPath();ctx.moveTo(x,y+BH/2+1);ctx.lineTo(x,y+BH/2+tick);ctx.stroke();
+    ctx.textBaseline='top';ctx.fillText(String(n),x,y+BH/2+off-4);
+  }
+  ctx.restore();
+}
+function drawIndexMarkV(ctx,x,y,n,side,ci){
+  if(!showIndex()||n%10!==0)return;
+  var tick=Math.max(5,Math.round(7*zoom)), off=Math.max(10,Math.round(22*zoom));
+  ctx.save();
+  ctx.strokeStyle='rgba(90,90,90,0.65)';ctx.fillStyle=SC[ci%6];ctx.lineWidth=Math.max(0.8,zoom*0.9);
+  ctx.font=Math.max(7,Math.round(9*zoom))+'px var(--font-mono)';ctx.textBaseline='middle';
+  if(side==='left'){
+    ctx.beginPath();ctx.moveTo(x-BH/2-1,y);ctx.lineTo(x-BH/2-tick,y);ctx.stroke();
+    ctx.textAlign='right';ctx.fillText(String(n),x-BH/2-off,y);
+  }else{
+    ctx.beginPath();ctx.moveTo(x+BH/2+1,y);ctx.lineTo(x+BH/2+tick,y);ctx.stroke();
+    ctx.textAlign='left';ctx.fillText(String(n),x+BH/2+off,y);
+  }
+  ctx.restore();
+}
+
+// drawStrand: 全塩基を描画。pairedFrom/Toの範囲外はfaded。
+// dir=1: x0がseq[0]の左端（5'→3'=左→右）
+// dir=-1: x0がseq[0]の右辺（5'→3'=右→左）
+function drawStrand(ctx,seq,x0,y,dir,pairedFrom,pairedTo,indexSide,startIndex,ci){
+  var hasPair=(pairedFrom!==undefined&&pairedTo!==undefined);
+  var sIndex=(startIndex==null)?1:startIndex;
+  var colorIndex=(ci==null)?0:ci;
+  for(var i=0;i<seq.length;i++){
+    var bx=dir===1?x0+i*ST:x0-i*ST-BP;
+    var faded=hasPair&&(i<pairedFrom||i>=pairedTo);
+    drawBase(ctx,bx,y,seq[i],faded);
+    drawIndexMarkH(ctx,bx+BP/2,y,sIndex+i,indexSide||'below',colorIndex);
+  }
+}
+// drawVStrand: 垂直塩基列。
+// dir=1: seq[0]がy0（上端），下向き。dir=-1: seq[0]がy0（下端），上向き。
+// pairedFrom/To指定でfaded対応。
+function drawVStrand(ctx,seq,x,y0,dir,pairedFrom,pairedTo,indexSide,startIndex,indexStep,ci){
+  var hasPair=(pairedFrom!==undefined&&pairedTo!==undefined);
+  var sIndex=(startIndex==null)?1:startIndex;
+  var step=(indexStep==null)?1:indexStep;
+  var colorIndex=(ci==null)?0:ci;
+  for(var i=0;i<seq.length;i++){
+    var by=dir===1?y0+i*ST:y0-i*ST;
+    var faded=hasPair&&(i<pairedFrom||i>=pairedTo);
+    ctx.save();ctx.translate(x+BH/2,by+BP/2);ctx.rotate(Math.PI/2);
+    ctx.globalAlpha=faded?0.35:1.0;
+    ctx.fillStyle=COLORS[seq[i].toUpperCase()]||'#888';
+    ctx.fillRect(-BP/2,-BH/2,BP,BH);
+    ctx.globalAlpha=faded?0.6:1.0;
+    ctx.fillStyle='#fff';ctx.font='bold '+Math.max(6,Math.round(8*zoom))+'px monospace';
+    if(viewRotation){ctx.rotate(-Math.PI/2 - viewRotation*Math.PI/180);}
+    else{ctx.rotate(-Math.PI/2);}
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(seq[i].toUpperCase(),0,0);
+    ctx.restore();
+    drawIndexMarkV(ctx,x+BH/2,by+BP/2,sIndex+i*step,indexSide||'right',colorIndex);
+  }
+}
+function drawJBox(ctx,cx,cy,core){
+  ctx.save();ctx.fillStyle='#ffffff';
+  ctx.fillRect(cx-core,cy-core,core*2,core*2);
+  ctx.strokeStyle='rgba(120,120,120,0.4)';ctx.lineWidth=Math.max(1,1.1*zoom);
+  ctx.strokeRect(cx-core,cy-core,core*2,core*2);ctx.restore();
+}
+function drawConn(ctx,x1,y1,x2,y2){
+  ctx.save();ctx.strokeStyle='rgba(90,90,90,0.45)';ctx.lineWidth=Math.max(1.2,zoom*1.2);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();
+}
+
+function renderScene(){
+  var shape=lastShape||detectShape();
+  var margin=Math.round(80*zoom);
+  var OW,OH;
+  if(shape==='hj'||shape==='ssFork'||shape==='dsFork'){
+    var maxLen=0;strands.forEach(function(s){if(s&&s.seq)maxLen=Math.max(maxLen,s.seq.length);});
+    var armPx=(maxLen+2)*ST;OW=armPx*2+margin*2+120;OH=armPx*2+margin*2+120;
+  } else {
+    var maxLen=0;strands.forEach(function(s){if(s&&s.seq)maxLen=Math.max(maxLen,s.seq.length);});
+    OW=maxLen*ST+margin*2+100;OH=Math.max(200,Math.round(260*zoom));
+  }
+  OW=Math.max(300,OW);OH=Math.max(150,OH);
+  var S=Math.max(OW,OH);
+  offW=S;offH=S;
+  offscreen=document.createElement('canvas');offscreen.width=S;offscreen.height=S;
+  textOps=[];
+  var ctx=offscreen.getContext('2d');ctx.clearRect(0,0,S,S);
+  var _origFillText=ctx.fillText.bind(ctx);
+  ctx.fillText=function(txt,x,y,maxWidth){
+    var tr=ctx.getTransform();
+    var px=tr.a*x+tr.c*y+tr.e;
+    var py=tr.b*x+tr.d*y+tr.f;
+    textOps.push({text:String(txt),x:px,y:py,maxWidth:maxWidth,font:ctx.font,fillStyle:ctx.fillStyle,textAlign:ctx.textAlign,textBaseline:ctx.textBaseline});
+  };
+  if(shape==='dsDNA')drawDsDNA(ctx,S,S);
+  else if(shape==='flap')drawFlap(ctx,S,S);
+  else if(shape==='hj')drawHJ(ctx,S,S);
+  else if(shape==='ssFork')drawSSFork(ctx,S,S);
+  else if(shape==='dsFork')drawDSFork(ctx,S,S);
+  else if(shape==='hairpin')drawHairpin(ctx,S,S);
+  blit();
+}
+
+// ---- dsDNA ----
+function drawDsDNA(ctx,OW,OH){
+  var active=sortIds(getActiveStrands().map(function(s){return s.id;})).map(function(id){return getS(id);});
+  var s1=active[0],s2=active[1];if(!s1||!s2)return;
+  var rp=findPair(s1.id,s2.id);
+  var margin=Math.round(70*zoom);
+  var y1=OH/2-Math.round(16*zoom),y2=y1+BH+Math.round(22*zoom);
+  if(rp){
+    var pF1,pT1,pF2,pT2,top,bottom;
+    if(rp.s1===s1.id){top=s1;bottom=s2;pF1=rp.from1;pT1=rp.to1;pF2=rp.from2;pT2=rp.to2;}
+    else{top=s2;bottom=s1;pF1=rp.from2;pT1=rp.to2;pF2=rp.from1;pT2=rp.to1;}
+    var x0=margin;
+    var ax2=x0+(pF1+pT2-1)*ST+BP;
+    var leftBottom=ax2-bottom.seq.length*ST-BP+ST;
+    if(leftBottom<margin){var sh=margin-leftBottom;x0+=sh;ax2+=sh;}
+
+    drawStrand(ctx,top.seq,x0,y1,1,pF1,pT1);
+    fivePrimeLabel(ctx,top.name,x0-3,y1,'right','middle',getSI(top.id));
+    drawArrow3(ctx,x0+top.seq.length*ST+4,y1,'right',SC[getSI(top.id)%6]);
+
+    drawStrand(ctx,bottom.seq,ax2,y2,-1,pF2,pT2);
+    fivePrimeLabel(ctx,bottom.name,ax2+BP+3,y2,'left','middle',getSI(bottom.id));
+    drawArrow3(ctx,ax2-bottom.seq.length*ST-BP-4,y2,'left',SC[getSI(bottom.id)%6]);
+
+    for(var k=0;k<Math.min(pT1-pF1,pT2-pF2);k++)hbondV(ctx,x0+(pF1+k)*ST,y1,y2);
+
+    ctx.save();ctx.font=Math.max(8,Math.round(9*zoom))+'px var(--font-sans)';
+    ctx.fillStyle='var(--color-text-secondary)';ctx.textBaseline='middle';
+    var ly1=y1-BH/2-Math.round(18*zoom),ly2=y2+BH/2+Math.round(18*zoom);
+    if(pF1>0){ctx.textAlign='center';ctx.fillText("ss ("+pF1+"nt)",x0+pF1/2*ST,ly1);}
+    if(pT1<top.seq.length){var n1=top.seq.length-pT1;ctx.textAlign='center';ctx.fillText("ss ("+n1+"nt)",x0+pT1*ST+n1/2*ST,ly1);}
+    if(pF2>0){ctx.textAlign='center';ctx.fillText("ss ("+pF2+"nt)",ax2-BP-(pF2-1)*ST/2,ly2);}
+    var n2=bottom.seq.length-pT2;
+    if(n2>0){ctx.textAlign='center';ctx.fillText("ss ("+n2+"nt)",ax2-pT2*ST-BP-(n2-1)*ST/2,ly2);}
+    ctx.restore();
+  } else {
+    var x0=margin,ax2=x0+s2.seq.length*ST-GAP;
+    drawStrand(ctx,s1.seq,x0,y1,1);
+    fivePrimeLabel(ctx,s1.name,x0-3,y1,'right','middle',getSI(s1.id));
+    drawArrow3(ctx,x0+s1.seq.length*ST+4,y1,'right',SC[getSI(s1.id)%6]);
+    drawStrand(ctx,s2.seq,ax2,y2,-1);
+    fivePrimeLabel(ctx,s2.name,ax2+BP+3,y2,'left','middle',getSI(s2.id));
+    drawArrow3(ctx,ax2-s2.seq.length*ST-BP-4,y2,'left',SC[getSI(s2.id)%6]);
+  }
+}
+
+// ---- ssFork ----
+// s1=中央鎖（2本とペア）、s2=上アーム相手、s3=右アーム相手
+// s1の全塩基を描画: ペア範囲外はfaded
+// s2,s3はペア部分のみ（overhangは表示済み、ペア相手の全長表示を後で改善）
+function drawSSFork(ctx,OW,OH){
+  var model=buildSSForkModel();
+  if(!model.valid){
+    ctx.font='13px var(--font-sans)';ctx.fillStyle='var(--color-text-secondary)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('ssForkには3本鎖と2連続pairが必要です',OW/2,OH/2);return;
+  }
+  var o=model.order,id1=o[0],id2=o[1],id3=o[2];
+  var s1=getS(id1),s2=getS(id2),s3=getS(id3);
+  var seg1=model.up.seg1,seg2up=model.up.seg2;
+  var seg2r=model.right.seg2,seg3=model.right.seg3;
+  var c1=getSI(id1),c2=getSI(id2),c3=getSI(id3);
+  var cx=Math.round(OW/2),cy=Math.round(OH/2);
+  var sep=Math.round(BH*1.8),core=Math.round(Math.max(24,28*zoom)),join=Math.round(Math.max(18,22*zoom));
+  var xR0=cx+core+join, xLJ=cx-core-join, yUpJ=cy-core-join, yDJ=cy+core+join;
+  var yTop=cy-sep,yBot=cy+sep;
+  drawJBox(ctx,cx,cy,core);
+
+  function segLen(seg){return seg?Math.max(0,seg.to-seg.from):0;}
+  function leftPart(seq,seg){return seq.slice(0,seg.from);}
+  function midPart(seq,seg){return seq.slice(seg.from,seg.to);}
+  function rightPart(seq,seg){return seq.slice(seg.to);}
+
+  var e1Before=leftPart(s1.seq,seg1), e1Pair=midPart(s1.seq,seg1), e1After=rightPart(s1.seq,seg1);
+  var mUp=midPart(s2.seq,seg2up), mRight=midPart(s2.seq,seg2r);
+  var e2Before=leftPart(s3.seq,seg3), e2Pair=midPart(s3.seq,seg3), e2After=rightPart(s3.seq,seg3);
+
+  var mid5OnUp = seg2up.from <= seg2r.from;
+  var midUpDir = mid5OnUp ? 1 : -1;      // 1: top->down, -1: bottom->up
+  var midRightDir = mid5OnUp ? 1 : -1;   // 1: left->right, -1: right->left
+
+  // ---- End strand 1 : left/up corner ----
+  // Always draw the paired segment antiparallel to the middle strand on the UP arm.
+  var end1UpDir = -midUpDir;
+  if(e1Before.length>0){
+    // 5' single strand on the left, then paired segment toward the junction.
+    var xS1Left=xLJ-(e1Before.length-1)*ST;
+    drawStrand(ctx,e1Before,xS1Left,yTop,1,undefined,undefined,'below',1,c1);
+    fivePrimeLabel(ctx,s1.name,xS1Left-indexOffset(),yTop,'right','middle',c1);
+    if(e1Pair.length>0){
+      drawVStrand(ctx,e1Pair,cx-sep-BH,yUpJ,-1,undefined,undefined,'left',seg1.from+1,1,c1);
+      drawConn(ctx,cx-sep,cy-core,cx-sep,yUpJ+BP+4);
+      drawArrow3(ctx,cx-sep,yUpJ-(e1Pair.length-1)*ST-annotOffset(),'up',SC[c1%6]);
+    }
+    drawConn(ctx,cx-core,yTop,xLJ+BP+4,yTop);
+  } else {
+    if(e1Pair.length>0){
+      if(end1UpDir===-1){
+        // 5' at junction, 3' at the top tip
+        drawVStrand(ctx,e1Pair,cx-sep-BH,yUpJ,-1,undefined,undefined,'left',seg1.from+1,1,c1);
+        drawConn(ctx,cx-sep,cy-core,cx-sep,yUpJ+BP+4);
+        if(e1After.length===0){
+          fivePrimeLabel(ctx,s1.name,cx-sep,yUpJ-(e1Pair.length-1)*ST-indexOffset(),'center','bottom',c1);
+        }
+      } else {
+        // 5' at the top tip, 3' at junction
+        var yE1Top=yUpJ-(e1Pair.length-1)*ST;
+        drawVStrand(ctx,e1Pair,cx-sep-BH,yE1Top,1,undefined,undefined,'left',seg1.from+1,1,c1);
+        drawConn(ctx,cx-sep,cy-core,cx-sep,yUpJ+BP+4);
+        if(e1After.length===0){
+          fivePrimeLabel(ctx,s1.name,cx-sep,yE1Top-indexOffset(),'center','bottom',c1);
+        }
+      }
+    }
+    if(e1After.length>0){
+      // paired segment ends at the junction side, then continue as left single strand
+      drawStrand(ctx,e1After,xLJ+BP,yTop,-1,undefined,undefined,'above',seg1.to+1,c1);
+      drawConn(ctx,cx-core,yTop,xLJ+BP+4,yTop);
+      drawArrow3(ctx,xLJ-e1After.length*ST+GAP-annotOffset(),yTop,'left',SC[c1%6]);
+      if(e1Before.length===0&&e1Pair.length>0){
+        // 5'端はe1Pairの垂直先端にある
+        var yE1tipLabel=yUpJ-(e1Pair.length-1)*ST;
+        fivePrimeLabel(ctx,s1.name,cx-sep,yE1tipLabel-indexOffset(),'center','bottom',c1);
+      } else {
+        fivePrimeLabel(ctx,s1.name,xLJ+BP+indexOffset(),yTop,'left','middle',c1);
+      }
+    } else {
+      // fully paired end strand
+      if(end1UpDir===-1){
+        drawArrow3(ctx,cx-sep,yUpJ-(e1Pair.length-1)*ST-annotOffset(),'up',SC[c1%6]);
+        fivePrimeLabel(ctx,s1.name,cx-sep,yUpJ-(e1Pair.length-1)*ST-indexOffset(),'center','bottom',c1);
+      } else {
+        drawArrow3(ctx,cx-sep,cy-core-annotOffset(),'up',SC[c1%6]);
+        fivePrimeLabel(ctx,s1.name,cx-sep,yE1Top-indexOffset(),'center','bottom',c1);
+      }
+    }
+  }
+
+  // ---- Middle strand : up/right corner ----
+  if(mid5OnUp){
+    if(mUp.length>0){
+      var yMTop=yUpJ-(mUp.length-1)*ST;
+      drawVStrand(ctx,mUp,cx+sep,yMTop,1,undefined,undefined,'right',seg2up.from+1,1,c2);
+      fivePrimeLabel(ctx,s2.name,cx+sep+BH/2,yMTop-indexOffset(),'center','bottom',c2);
+      drawConn(ctx,cx+sep+BH/2,cy-core,cx+sep+BH/2,yUpJ+BP+4);
+    }
+    if(mRight.length>0){
+      drawStrand(ctx,mRight,xR0,yTop,1,undefined,undefined,'above',seg2r.from+1,c2);
+      drawConn(ctx,cx+core,yTop,xR0-4,yTop);
+      drawArrow3(ctx,xR0+mRight.length*ST+annotOffset(),yTop,'right',SC[c2%6]);
+    }
+  } else {
+    if(mUp.length>0){
+      drawVStrand(ctx,mUp,cx+sep,yUpJ,-1,undefined,undefined,'right',seg2up.from+1,1,c2);
+      drawArrow3(ctx,cx+sep+BH/2,yUpJ-(mUp.length-1)*ST-annotOffset(),'up',SC[c2%6]);
+      drawConn(ctx,cx+sep+BH/2,cy-core,cx+sep+BH/2,yUpJ+BP+4);
+    }
+    if(mRight.length>0){
+      var axM=xR0+(mRight.length-1)*ST+BP;
+      drawStrand(ctx,mRight,axM,yTop,-1,undefined,undefined,'above',seg2r.from+1,c2);
+      fivePrimeLabel(ctx,s2.name,axM+BP+indexOffset(),yTop,'left','middle',c2);
+      drawConn(ctx,cx+core,yTop,xR0-4,yTop);
+    }
+  }
+
+  // ---- End strand 2 : right/down corner ----
+  // Always draw the paired segment antiparallel to the middle strand on the RIGHT arm.
+  var end2RightDir = -midRightDir;
+  if(e2Before.length>0){
+    // 5' single strand on the down arm, then paired segment toward the junction/right arm.
+    var yE2Base=yDJ+(e2Before.length-1)*ST;
+    drawVStrand(ctx,e2Before,cx+sep,yE2Base,-1,undefined,undefined,'right',1,1,c3);
+    fivePrimeLabel(ctx,s3.name,cx+sep+BH/2,yE2Base+BP+indexOffset(),'center','top',c3);
+    drawConn(ctx,cx+sep+BH/2,cy+core,cx+sep+BH/2,yDJ-4);
+    if(e2Pair.length>0){
+      if(end2RightDir===-1){
+        var axE2=xR0+(e2Pair.length-1)*ST+BP;
+        drawStrand(ctx,e2Pair,axE2,yBot,-1,undefined,undefined,'below',seg3.from+1,c3);
+        drawArrow3(ctx,cx+core+annotOffset(),yBot,'left',SC[c3%6]);
+      } else {
+        drawStrand(ctx,e2Pair,xR0,yBot,1,undefined,undefined,'below',seg3.from+1,c3);
+        drawArrow3(ctx,xR0+e2Pair.length*ST+annotOffset(),yBot,'right',SC[c3%6]);
+      }
+      drawConn(ctx,cx+core,yBot,xR0-4,yBot);
+    }
+  } else {
+    if(e2Pair.length>0){
+      if(end2RightDir===-1){
+        var axE2=xR0+(e2Pair.length-1)*ST+BP;
+        drawStrand(ctx,e2Pair,axE2,yBot,-1,undefined,undefined,'below',seg3.from+1,c3);
+        drawConn(ctx,cx+core,yBot,xR0-4,yBot);
+        if(e2After.length===0){
+          fivePrimeLabel(ctx,s3.name,axE2+BP+indexOffset(),yBot,'left','middle',c3);
+        }
+      } else {
+        drawStrand(ctx,e2Pair,xR0,yBot,1,undefined,undefined,'below',seg3.from+1,c3);
+        drawConn(ctx,cx+core,yBot,xR0-4,yBot);
+        if(e2After.length===0){
+          fivePrimeLabel(ctx,s3.name,xR0-indexOffset(),yBot,'right','middle',c3);
+        }
+      }
+    }
+    if(e2After.length>0){
+      drawVStrand(ctx,e2After,cx+sep,yDJ,1,undefined,undefined,'right',seg3.to+1,1,c3);
+      drawConn(ctx,cx+sep+BH/2,cy+core,cx+sep+BH/2,yDJ-4);
+      drawArrow3(ctx,cx+sep+BH/2,yDJ+(e2After.length-1)*ST+BP+annotOffset(),'down',SC[c3%6]);
+      fivePrimeLabel(ctx,s3.name,cx+sep+BH/2,yDJ-indexOffset(),'center','bottom',c3);
+    } else {
+      if(end2RightDir===-1){
+        drawArrow3(ctx,cx+core+annotOffset(),yBot,'left',SC[c3%6]);
+        fivePrimeLabel(ctx,s3.name,axE2+BP+indexOffset(),yBot,'left','middle',c3);
+      } else {
+        drawArrow3(ctx,xR0+e2Pair.length*ST+annotOffset(),yBot,'right',SC[c3%6]);
+        fivePrimeLabel(ctx,s3.name,xR0-indexOffset(),yBot,'right','middle',c3);
+      }
+    }
+  }
+
+  for(var i=0;i<Math.min(segLen(seg1),segLen(seg2up));i++)
+    hbondH(ctx,yUpJ-i*ST+BP/2,cx-sep-BH/2,cx+sep+BH/2);
+  for(var i=0;i<Math.min(segLen(seg2r),segLen(seg3));i++)
+    hbondV(ctx,xR0+i*ST,yTop,yBot);
+
+  ctx.save();
+  ctx.strokeStyle='rgba(120,120,120,0.20)';
+  ctx.lineWidth=Math.max(1,zoom);
+  ctx.setLineDash([Math.max(2,Math.round(4*zoom)),Math.max(2,Math.round(4*zoom))]);
+  ctx.beginPath();
+  ctx.moveTo(cx-sep,cy+core);
+  ctx.lineTo(cx-sep,yDJ-4);
+  ctx.moveTo(cx-core,yBot);
+  ctx.lineTo(xLJ+BP+4,yBot);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+// ---- Flap ----
+function drawFlap(ctx,OW,OH){
+  var t=strands[0],u=strands[1],f=strands[2];if(!t)return;
+  var upLen=u?u.seq.length:0;
+  var x0=Math.round(50*zoom),yT=OH/2+Math.round(20*zoom),yU=yT-BH-Math.round(18*zoom),yF=yU-BH-Math.round(18*zoom);
+  drawStrand(ctx,t.seq,x0,yT,1,undefined,undefined,'below',1,0);
+  fivePrimeLabel(ctx,t.name,x0-3,yT,'right','middle',0);drawArrow3(ctx,x0+t.seq.length*ST+4,yT,'right',SC[0]);
+  if(u){
+    drawStrand(ctx,u.seq,x0+u.seq.length*ST-GAP,yU,-1,undefined,undefined,'above',1,1);
+    fivePrimeLabel(ctx,u.name,x0+u.seq.length*ST-GAP+BP+3,yU,'left','middle',1);drawArrow3(ctx,x0-4,yU,'left',SC[1]);
+    for(var i=0;i<upLen;i++)hbondV(ctx,x0+i*ST,yU,yT);
+  }
+  if(f){
+    var fX=x0+upLen*ST;
+    drawStrand(ctx,f.seq,fX,yF,1,undefined,undefined,'above',1,2);
+    fivePrimeLabel(ctx,f.name,fX-3,yF,'right','middle',2);drawArrow3(ctx,fX+f.seq.length*ST+4,yF,'right',SC[2]);
+    ctx.save();ctx.strokeStyle='rgba(100,100,100,0.4)';ctx.lineWidth=1;ctx.setLineDash([2,2]);
+    ctx.beginPath();ctx.moveTo(fX+BP/2,yF+BH/2);ctx.lineTo(fX+BP/2,yU-BH/2);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+  }
+}
+
+// ---- HJ ----
+function drawHJ(ctx,OW,OH){
+  var model=lastHJModel||buildHJModel();
+  if(!model.valid){
+    ctx.font='13px var(--font-sans)';ctx.fillStyle='var(--color-text-secondary)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('HJには4本鎖のcyclic pairが必要です',OW/2,OH/2);return;
+  }
+  var cx=Math.round(OW/2),cy=Math.round(OH/2);
+  var sep=Math.round(BH*1.8),core=Math.round(Math.max(24,28*zoom)),join=Math.round(Math.max(18,22*zoom));
+  var xR0=cx+core+join, xLJ=cx-core-join, yUpJ=cy-core-join, yDJ=cy+core+join;
+  var yTop=cy-sep,yBot=cy+sep;
+  var o=model.order,id1=o[0],id2=o[1],id3=o[2],id4=o[3];
+  var s1=getS(id1),s2=getS(id2),s3=getS(id3),s4=getS(id4);
+  if(!(s1&&s2&&s3&&s4))return;
+  var c1=getSI(id1),c2=getSI(id2),c3=getSI(id3),c4=getSI(id4);
+  var up1=model.arms.up.segA, up2=model.arms.up.segB;
+  var ri2=model.arms.right.segA, ri3=model.arms.right.segB;
+  var dn3=model.arms.down.segA, dn4=model.arms.down.segB;
+  var le4=model.arms.left.segA, le1=model.arms.left.segB;
+  drawJBox(ctx,cx,cy,core);
+
+  function segLen(seg){return seg?Math.max(0,seg.to-seg.from):0;}
+  function isContig(a,b){return a&&b&&a.to===b.from;}
+  if((model.continuityScore||0)<4){
+    ctx.save();ctx.font='12px var(--font-sans)';ctx.fillStyle='var(--color-text-secondary)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('非連続なHJは簡易表示に切り替えます',cx,cy-core-Math.round(24*zoom));ctx.restore();
+  }
+
+  // Strand 1: left(5'→junction) then up(junction→3')
+  var s1Left=s1.seq.slice(0,le1.to);
+  var xS1Left=xLJ-(s1Left.length-1)*ST;
+  drawStrand(ctx,s1Left,xS1Left,yTop,1,undefined,undefined,'above',1,c1);
+  var s1Up=s1.seq.slice(up1.from);
+  drawVStrand(ctx,s1Up,cx-sep-BH,yUpJ,-1,undefined,undefined,'left',up1.from+1,1,c1);
+  for(var i=0;i<Math.min(segLen(le1),segLen(le4));i++)hbondV(ctx,xLJ-(segLen(le1)-1-i)*ST,yTop,yBot);
+  for(var i=0;i<Math.min(segLen(up1),segLen(up2));i++)hbondH(ctx,yUpJ-i*ST+BP/2,cx-sep-BH/2,cx+sep+BH/2);
+  drawConn(ctx,cx-core,yTop,xLJ+BP+4,yTop);
+  drawConn(ctx,cx-sep,cy-core,cx-sep,yUpJ+BP+4);
+  fivePrimeLabel(ctx,s1.name,xS1Left-indexOffset(),yTop,'right','middle',c1);
+  drawArrow3(ctx,cx-sep,yUpJ-(s1Up.length-1)*ST-annotOffset(),'up',SC[c1%6]);
+
+  // Strand 2: up(5'→junction) then right(junction→3')
+  var s2Up=s2.seq.slice(0,up2.to);
+  var yS2Up=yUpJ-(s2Up.length-1)*ST;
+  drawVStrand(ctx,s2Up,cx+sep,yS2Up,1,undefined,undefined,'right',1,1,c2);
+  var s2Right=s2.seq.slice(ri2.from);
+  drawStrand(ctx,s2Right,xR0,yTop,1,undefined,undefined,'above',ri2.from+1,c2);
+  for(var i=0;i<Math.min(segLen(ri2),segLen(ri3));i++)hbondV(ctx,xR0+i*ST,yTop,yBot);
+  drawConn(ctx,cx+sep+BH/2,cy-core,cx+sep+BH/2,yUpJ+BP+4);
+  drawConn(ctx,cx+core,yTop,xR0-4,yTop);
+  fivePrimeLabel(ctx,s2.name,cx+sep+BH/2,yS2Up-indexOffset(),'center','bottom',c2);
+  drawArrow3(ctx,xR0+s2Right.length*ST+annotOffset(),yTop,'right',SC[c2%6]);
+
+  // Strand 3: right(5'→junction) then down(junction→3')
+  var s3Right=s3.seq.slice(0,ri3.to);
+  var axS3=xR0+(s3Right.length-1)*ST+BP;
+  drawStrand(ctx,s3Right,axS3,yBot,-1,undefined,undefined,'below',1,c3);
+  var s3Down=s3.seq.slice(dn3.from);
+  drawVStrand(ctx,s3Down,cx+sep,yDJ,1,undefined,undefined,'right',dn3.from+1,1,c3);
+  for(var i=0;i<Math.min(segLen(dn3),segLen(dn4));i++)hbondH(ctx,yDJ+i*ST+BP/2,cx-sep-BH/2,cx+sep+BH/2);
+  drawConn(ctx,cx+core,yBot,xR0-4,yBot);
+  drawConn(ctx,cx+sep+BH/2,cy+core,cx+sep+BH/2,yDJ-4);
+  fivePrimeLabel(ctx,s3.name,axS3+BP+indexOffset(),yBot,'left','middle',c3);
+  drawArrow3(ctx,cx+sep+BH/2,yDJ+(s3Down.length-1)*ST+BP+annotOffset(),'down',SC[c3%6]);
+
+  // Strand 4: down(5'→junction) then left(junction→3')
+  var s4Down=s4.seq.slice(0,dn4.to);
+  var yS4Down=yDJ+(s4Down.length-1)*ST;
+  drawVStrand(ctx,s4Down,cx-sep-BH,yS4Down,-1,undefined,undefined,'left',1,1,c4);
+  var s4Left=s4.seq.slice(le4.from);
+  drawStrand(ctx,s4Left,xLJ+BP,yBot,-1,undefined,undefined,'below',le4.from+1,c4);
+  drawConn(ctx,cx-sep,cy+core,cx-sep,yDJ-4);
+  drawConn(ctx,cx-core,yBot,xLJ+BP+4,yBot);
+  fivePrimeLabel(ctx,s4.name,cx-sep,yS4Down+BP+indexOffset(),'center','top',c4);
+  drawArrow3(ctx,xLJ-(s4Left.length-1)*ST-annotOffset(),yBot,'left',SC[c4%6]);
+}
+
+// ---- dsFork ----
+function drawDSFork(ctx,OW,OH){
+  var model=buildDSForkModel();
+  if(!model.valid){
+    ctx.font='13px var(--font-sans)';ctx.fillStyle='var(--color-text-secondary)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('dsForkには4本鎖と3連続pairが必要です',OW/2,OH/2);return;
+  }
+  var idA=model.ids.endA, idB=model.ids.midA, idC=model.ids.midB, idD=model.ids.endB;
+  var sA=getS(idA), sB=getS(idB), sC=getS(idC), sD=getS(idD);
+  var cA=getSI(idA), cB=getSI(idB), cC=getSI(idC), cD=getSI(idD);
+  var cx=Math.round(OW/2),cy=Math.round(OH/2);
+  var sep=Math.round(BH*1.8),core=Math.round(Math.max(24,28*zoom)),join=Math.round(Math.max(18,22*zoom));
+  function sOf(sid,seg){var st=getS(sid);return(st&&seg)?st.seq.slice(seg.from,seg.to):'';}
+  var yTop=cy-sep,yBot=cy+sep;
+  drawJBox(ctx,cx,cy,core);
+
+  var abA=sOf(idA,model.segs.abA), abB=sOf(idB,model.segs.abB);
+  var bcB=sOf(idB,model.segs.bcB), bcC=sOf(idC,model.segs.bcC);
+  var cdC=sOf(idC,model.segs.cdC), cdD=sOf(idD,model.segs.cdD);
+
+  // UP arm: midA always occupies the right column so it can continue into the right arm without crossing.
+  var yUJ=cy-core-join;
+  var yAB_A_tip = yUJ-(abA.length-1)*ST;
+  var yAB_B_tip = yUJ-(abB.length-1)*ST;
+  if(model.orient.midAForward){
+    // midA runs tip->junction on the UP arm, then junction->tip on the RIGHT arm.
+    drawVStrand(ctx,abA,cx-sep-BH,yUJ,-1,undefined,undefined,'left',model.segs.abA.from+1,1,cA);
+    drawVStrand(ctx,abB,cx+sep,yAB_B_tip,1,undefined,undefined,'right',model.segs.abB.from+1,1,cB);
+    fivePrimeLabel(ctx,sA.name,cx-sep,yUJ+BP+indexOffset(),'center','top',cA);
+    drawArrow3(ctx,cx-sep,yAB_A_tip-annotOffset(),'up',SC[cA%6]);
+    fivePrimeLabel(ctx,sB.name,cx+sep+BH/2,yAB_B_tip-indexOffset(),'center','bottom',cB);
+  } else {
+    // midA runs junction->tip on the UP arm, then tip->junction on the RIGHT arm.
+    drawVStrand(ctx,abA,cx-sep-BH,yAB_A_tip,1,undefined,undefined,'left',model.segs.abA.from+1,1,cA);
+    drawVStrand(ctx,abB,cx+sep,yUJ,-1,undefined,undefined,'right',model.segs.abB.from+1,1,cB);
+    fivePrimeLabel(ctx,sA.name,cx-sep,yAB_A_tip-indexOffset(),'center','bottom',cA);
+    fivePrimeLabel(ctx,sB.name,cx+sep+BH/2,yUJ+BP+indexOffset(),'center','top',cB);
+    drawArrow3(ctx,cx+sep+BH/2,yAB_B_tip-annotOffset(),'up',SC[cB%6]);
+  }
+  for(var i=0;i<Math.min(abA.length,abB.length);i++)hbondH(ctx,yUJ-i*ST+BP/2,cx-sep-BH/2,cx+sep+BH/2);
+  drawConn(ctx,cx-sep,cy-core,cx-sep,yUJ+BP+4);drawConn(ctx,cx+sep+BH/2,cy-core,cx+sep+BH/2,yUJ+BP+4);
+
+  // RIGHT arm: midA is always the top row, midB is always the bottom row.
+  var xR0=cx+core+join;
+  if(model.orient.midAForward){
+    for(var i=0;i<bcB.length;i++){drawBase(ctx,xR0+i*ST,yTop,bcB[i],false);drawIndexMarkH(ctx,xR0+i*ST+BP/2,yTop,model.segs.bcB.from+1+i,'above',cB);}
+  } else {
+    for(var i=0;i<bcB.length;i++){drawBase(ctx,xR0+bcB.length*ST-GAP-i*ST-BP,yTop,bcB[i],false);drawIndexMarkH(ctx,xR0+bcB.length*ST-GAP-i*ST-BP+BP/2,yTop,model.segs.bcB.from+1+i,'above',cB);}
+  }
+  if(model.orient.midBForward){
+    for(var i=0;i<bcC.length;i++){drawBase(ctx,xR0+bcC.length*ST-GAP-i*ST-BP,yBot,bcC[i],false);drawIndexMarkH(ctx,xR0+bcC.length*ST-GAP-i*ST-BP+BP/2,yBot,model.segs.bcC.from+1+i,'below',cC);}
+  } else {
+    for(var i=0;i<bcC.length;i++){drawBase(ctx,xR0+i*ST,yBot,bcC[i],false);drawIndexMarkH(ctx,xR0+i*ST+BP/2,yBot,model.segs.bcC.from+1+i,'below',cC);}
+  }
+  for(var i=0;i<Math.min(bcB.length,bcC.length);i++)hbondV(ctx,xR0+i*ST,yTop,yBot);
+  drawConn(ctx,cx+core,yTop,xR0-4,yTop);drawConn(ctx,cx+core,yBot,xR0-4,yBot);
+  if(model.orient.midAForward){
+    drawArrow3(ctx,xR0+bcB.length*ST+annotOffset(),yTop,'right',SC[cB%6]);
+  } else {
+    fivePrimeLabel(ctx,sB.name,xR0+bcB.length*ST+indexOffset(),yTop,'left','middle',cB);
+  }
+  if(model.orient.midBForward){
+    fivePrimeLabel(ctx,sC.name,xR0+bcC.length*ST+indexOffset(),yBot,'left','middle',cC);
+  } else {
+    drawArrow3(ctx,xR0+bcC.length*ST+annotOffset(),yBot,'right',SC[cC%6]);
+  }
+
+  // DOWN arm: midB always occupies the right column so it connects to the bottom row without crossing.
+  var yDJ=cy+core+join;
+  var yCD_C_tip = yDJ+(cdC.length-1)*ST;
+  var yCD_D_tip = yDJ+(cdD.length-1)*ST;
+  if(model.orient.midBForward){
+    // midB runs junction->tip on DOWN via right column; endB runs tip->junction on left column.
+    drawVStrand(ctx,cdD,cx-sep-BH,yCD_D_tip,-1,undefined,undefined,'left',model.segs.cdD.from+1,1,cD);
+    drawVStrand(ctx,cdC,cx+sep,yDJ,1,undefined,undefined,'right',model.segs.cdC.from+1,1,cC);
+    fivePrimeLabel(ctx,sD.name,cx-sep,yCD_D_tip+BP+indexOffset(),'center','top',cD);
+    drawArrow3(ctx,cx+sep+BH/2,yCD_C_tip+BP+annotOffset(),'down',SC[cC%6]);
+  } else {
+    // midB runs tip->junction on DOWN via right column; endB runs junction->tip on left column.
+    drawVStrand(ctx,cdD,cx-sep-BH,yDJ,1,undefined,undefined,'left',model.segs.cdD.from+1,1,cD);
+    drawVStrand(ctx,cdC,cx+sep,yCD_C_tip,-1,undefined,undefined,'right',model.segs.cdC.from+1,1,cC);
+    drawArrow3(ctx,cx-sep,yCD_D_tip+BP+annotOffset(),'down',SC[cD%6]);
+    fivePrimeLabel(ctx,sC.name,cx+sep+BH/2,yCD_C_tip+BP+indexOffset(),'center','top',cC);
+  }
+  for(var i=0;i<Math.min(cdC.length,cdD.length);i++)hbondH(ctx,yDJ+i*ST+BP/2,cx-sep-BH/2,cx+sep+BH/2);
+  drawConn(ctx,cx-sep,cy+core,cx-sep,yDJ-4);drawConn(ctx,cx+sep+BH/2,cy+core,cx+sep+BH/2,yDJ-4);
+}
+
+
+
+
+
+
+// =====================================================================
+// ===== 4. アニーリング予測（熱力学平衡モデル） =====
+// 参照パラメータ（Primer3 同梱の表と照合済み）:
+//  WC 最近接塩基対: SantaLucia 1998 PNAS 95:1460
+//  単一ミスマッチ: Allawi & SantaLucia 1997 Biochemistry 36:10581 / 1998 Biochemistry 37:2170, 37:9435 / 1998 NAR 26:2694
+//  ヘアピンループ: SantaLucia & Hicks 2004 Annu Rev Biophys Biomol Struct 33:415
+//  Mg2+→Na+換算: von Ahsen et al. 2001 Clin Chem 47:1956
+// =====================================================================
+var NN_P={AA_TT:[-7.9,-22.2],AC_TG:[-8.4,-22.4],AG_TC:[-7.8,-21.0],AT_TA:[-7.2,-20.4],CA_GT:[-8.5,-22.7],CC_GG:[-8,-19.9],CG_GC:[-10.6,-27.2],CT_GA:[-7.8,-21.0],GA_CT:[-8.2,-22.2],GC_CG:[-9.8,-24.4],GG_CC:[-8,-19.9],GT_CA:[-8.4,-22.4],TA_AT:[-7.2,-21.3],TC_AG:[-8.2,-22.2],TG_AC:[-8.5,-22.7],TT_AA:[-7.9,-22.2]};
+var MM_P={AA_AT:[4.7,12.9],AA_CT:[7.6,20.2],AA_GT:[3,7.4],AA_TA:[1.2,1.7],AA_TC:[2.3,4.6],AA_TG:[-0.6,-2.3],AC_AG:[-2.9,-9.8],AC_CG:[-0.7,-3.8],AC_GG:[0.5,3.2],AC_TA:[5.3,14.6],AC_TC:[0,-4.4],AC_TT:[0.7,0.2],AG_AC:[-0.9,-4.2],AG_CC:[0.6,-0.6],AG_GC:[-4,-13.2],AG_TA:[-0.7,-2.3],AG_TG:[-3.1,-9.5],AG_TT:[1,0.9],AT_AA:[1.2,1.7],AT_CA:[5.3,14.6],AT_GA:[-0.7,-2.3],AT_TC:[-1.2,-6.2],AT_TG:[-2.5,-8.3],AT_TT:[-2.7,-10.8],CA_AT:[3.4,8.0],CA_CT:[6.1,16.4],CA_GA:[-0.9,-4.2],CA_GC:[1.9,3.7],CA_GG:[-0.7,-2.3],CA_TT:[1,0.7],CC_AG:[5.2,14.2],CC_CG:[3.6,8.9],CC_GA:[0.6,-0.6],CC_GC:[-1.5,-7.2],CC_GT:[-0.8,-4.5],CC_TG:[5.2,13.5],CG_AC:[1.9,3.7],CG_CC:[-1.5,-7.2],CG_GA:[-4,-13.2],CG_GG:[-4.9,-15.3],CG_GT:[-4.1,-11.7],CG_TC:[-1.5,-6.1],CT_AA:[2.3,4.6],CT_CA:[0,-4.4],CT_GC:[-1.5,-6.1],CT_GG:[-2.8,-8.0],CT_GT:[-5,-15.8],CT_TA:[-1.2,-6.2],GA_AT:[0.7,0.7],GA_CA:[-2.9,-9.8],GA_CC:[5.2,14.2],GA_CG:[-0.6,-1.0],GA_GT:[1.6,3.6],GA_TT:[-1.3,-5.3],GC_AG:[-0.6,-1.0],GC_CA:[-0.7,-3.8],GC_CC:[3.6,8.9],GC_CT:[2.3,5.4],GC_GG:[-6,-15.8],GC_TG:[-4.4,-12.3],GG_AC:[-0.7,-2.3],GG_CA:[0.5,3.2],GG_CG:[-6,-15.8],GG_CT:[3.3,10.4],GG_GC:[-4.9,-15.3],GG_TC:[-2.8,-8.0],GT_AA:[-0.6,-2.3],GT_CC:[5.2,13.5],GT_CG:[-4.4,-12.3],GT_CT:[-2.2,-8.4],GT_GA:[-3.1,-9.5],GT_TA:[-2.5,-8.3],TA_AA:[4.7,12.9],TA_AC:[3.4,8.0],TA_AG:[0.7,0.7],TA_CT:[1.2,0.7],TA_GT:[-0.1,-1.7],TA_TT:[0.2,-1.5],TC_AA:[7.6,20.2],TC_AC:[6.1,16.4],TC_AT:[1.2,0.7],TC_CG:[2.3,5.4],TC_GG:[3.3,10.4],TC_TG:[-2.2,-8.4],TG_AA:[3,7.4],TG_AG:[1.6,3.6],TG_AT:[-0.1,-1.7],TG_CC:[-0.8,-4.5],TG_GC:[-4.1,-11.7],TG_GT:[-1.4,-6.2],TG_TC:[-5,-15.8],TT_AC:[1,0.7],TT_AG:[-1.3,-5.3],TT_AT:[0.2,-1.5],TT_CA:[0.7,0.2],TT_GA:[1,0.9],TT_TA:[-2.7,-10.8]};
+var HP_DS=[null,null,null,-11.28,-11.28,-10.64,-12.89,-13.54,-13.86,-14.5,-14.83,-15.29,-16.12,-16.5,-16.44,-16.77,-17.08,-17.38,-17.73,-17.99,-18.37,-18.61,-18.84,-19.05,-19.26,-19.66,-19.85,-20.04,-20.21,-20.38,-20.31];
+var INT_DS=[null,-1.0,-1.0,-10.31,-11.6,-12.89,-14.18,-14.83,-15.47,-15.79,-15.79,-16.26,-16.76,-17.15,-17.41,-17.74,-18.05,-18.34,-18.7,-18.96,-19.02,-19.25,-19.48,-19.7,-19.9,-20.31,-20.5,-20.68,-20.86,-21.03,-21.28];
+var BUL_DS=[null,-12.89,-9.35,-9.99,-10.31,-10.64,-11.28,-11.92,-12.57,-13.21,-13.86,-14.32,-14.5,-14.89,-15.47,-15.81,-16.12,-16.41,-16.76,-17.02,-17.08,-17.32,-17.55,-17.76,-17.97,-18.05,-18.24,-18.42,-18.6,-18.77,-19.02];
+var R_CAL=1.98720;
+var INIT_P=[0.2,-5.7], TERM_AT=[2.2,6.9], SYM_DS=-1.4;
+var AN={last:null};
+
+function anClean(s){return String(s||'').toUpperCase().replace(/U/g,'T').replace(/[^ATGC]/g,'');}
+function anWC(x,y){return (x==='A'&&y==='T')||(x==='T'&&y==='A')||(x==='G'&&y==='C')||(x==='C'&&y==='G');}
+function anEsc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// stack 5'xy3'/3'xp yp5'
+function anStack(x,y,xp,yp){var k=x+y+'_'+xp+yp;return NN_P[k]||MM_P[k]||null;}
+function anHpDS(L){if(L<3)return null;if(L<=30)return HP_DS[L];return HP_DS[30]-2.44*R_CAL*Math.log(L/30);}
+function anTabDS(tab,L){if(L<=30)return tab[L];return tab[30]-2.44*R_CAL*Math.log(L/30);}
+// loop entropy for a helix that closes a ring (cycle) inside a complex.
+//  2 strands only (internal loop / bulge): SantaLucia & Hicks 2004 tables
+//  larger rings (3WJ/4WJ = multibranch loop): ViennaRNA dna_mathews2004.par ML_params
+//    dG37 = 3.0 + 0.2*(branches) + 0.2*(unpaired nt), dH = 9.0 kcal/mol (closing term)
+function anRingDHS(nStrandsInRing,gaps){
+  var L=gaps.reduce(function(a,b){return a+b;},0);
+  if(nStrandsInRing===2){
+    var z=gaps.filter(function(g){return g===0;}).length;
+    if(z===2)return[0,0];
+    if(z===1)return[0,anTabDS(BUL_DS,L)];
+    return[0,anTabDS(INT_DS,Math.max(L,3))];
+  }
+  var g37=3.0+0.2*nStrandsInRing+0.2*L,dh=9.0;
+  return[dh,(dh-g37)*1000/310.15];
+}
+function anRangeOn(h,s,other){ // range of helix h on strand s (for intra, the range nearer to 'other' is irrelevant: ring never uses intra)
+  if(h.a===s)return[h.i1,h.i2];return[h.j1,h.j2];
+}
+function anGap(r1,r2){return Math.max(0,Math.max(r1[0],r2[0])-Math.min(r1[1],r2[1]));}
+function anTrim(h,t1,t2,seqs,cond){
+  var P=[];for(var k=0;k<h.nbp;k++)P.push([h.i1+k,h.j2-1-k]);
+  var A=seqs[h.a],B=seqs[h.b],k1=t1,k2=h.nbp-1-t2;
+  while(k1<=k2&&!anWC(A[P[k1][0]],B[P[k1][1]]))k1++;
+  while(k2>=k1&&!anWC(A[P[k2][0]],B[P[k2][1]]))k2--;
+  if(k2-k1+1<3)return null;
+  return anHelixFromRange(h.type,h.a,h.b,A,B,P,k1,k2,cond);
+}
+function anDG(h,TK){return h.dH-TK*h.dS/1000;}
+
+// --- helix discovery along antiparallel diagonals ---
+function anHelixFromRange(type,a,b,A,B,P,k1,k2,cond){
+  var dH=0,dS=0,nmm=0,nwc=0;
+  for(var k=k1;k<=k2;k++){if(anWC(A[P[k][0]],B[P[k][1]]))nwc++;else nmm++;}
+  for(var k=k1;k<k2;k++){
+    var st=anStack(A[P[k][0]],A[P[k+1][0]],B[P[k][1]],B[P[k+1][1]]);
+    if(!st)return null;dH+=st[0];dS+=st[1];
+  }
+  var nbp=k2-k1+1;
+  function isAT(k){var x=A[P[k][0]];return x==='A'||x==='T';}
+  var loop=null;
+  if(type==='intra'){
+    loop=P[k2][1]-P[k2][0]-1;var lds=anHpDS(loop);if(lds==null)return null;dS+=lds;
+    if(isAT(k1)){dH+=TERM_AT[0];dS+=TERM_AT[1];}
+    if(loop===3&&isAT(k2)){dH+=TERM_AT[0];dS+=TERM_AT[1];}
+  }else{
+    dH+=INIT_P[0];dS+=INIT_P[1];
+    if(isAT(k1)){dH+=TERM_AT[0];dS+=TERM_AT[1];}
+    if(isAT(k2)){dH+=TERM_AT[0];dS+=TERM_AT[1];}
+  }
+  dS+=0.368*(nbp-1)*Math.log(cond.naM);
+  var i1=P[k1][0],i2=P[k2][0]+1,j1=P[k2][1],j2=P[k1][1]+1;
+  var sym=false;
+  if(type==='homo'&&i1===j1&&i2===j2){dS+=SYM_DS;sym=true;}
+  return{type:type,a:a,b:b,i1:i1,i2:i2,j1:j1,j2:j2,nbp:nbp,nwc:nwc,nmm:nmm,loop:loop,dH:dH,dS:dS,sym:sym,diag:i1+(j2-1)};
+}
+function anScanDiag(type,a,b,A,B,P,cond,minBp,out){
+  if(P.length<2)return;
+  var runs=[],k=0;
+  while(k<P.length){if(!anWC(A[P[k][0]],B[P[k][1]])){k++;continue;}var s=k;while(k<P.length&&anWC(A[P[k][0]],B[P[k][1]]))k++;runs.push([s,k-1]);}
+  var chains=[],cur=[];
+  runs.forEach(function(r){if(cur.length&&r[0]-cur[cur.length-1][1]===2)cur.push(r);else{if(cur.length)chains.push(cur);cur=[r];}});
+  if(cur.length)chains.push(cur);
+  var TK=cond.TK;
+  chains.forEach(function(ch){
+    var best=null;
+    for(var u=0;u<ch.length;u++)for(var v=u;v<ch.length;v++){
+      var h=anHelixFromRange(type,a,b,A,B,P,ch[u][0],ch[v][1],cond);
+      if(!h||h.nwc<minBp)continue;
+      h._k=[ch[u][0],ch[v][1]];
+      if(!best||anDG(h,TK)<anDG(best,TK))best=h;
+    }
+    if(best)out.push(best);
+    ch.forEach(function(r){
+      if(best&&!(r[1]<best._k[0]||r[0]>best._k[1]))return;
+      var h=anHelixFromRange(type,a,b,A,B,P,r[0],r[1],cond);
+      if(h&&h.nwc>=minBp)out.push(h);
+    });
+  });
+}
+function anFindHelices(seqs,cond,minBp){
+  var out=[],N=seqs.length;
+  for(var a=0;a<N;a++){
+    var A=seqs[a],La=A.length;
+    // intramolecular (hairpin)
+    for(var d=0;d<=2*La-2;d++){
+      var P=[];
+      for(var i=Math.max(0,d-(La-1));i<La;i++){var j=d-i;if(j-i-1<3)break;P.push([i,j]);}
+      anScanDiag('intra',a,a,A,A,P,cond,minBp,out);
+    }
+    for(var b=a;b<N;b++){
+      var B=seqs[b],Lb=B.length,type=(a===b)?'homo':'inter';
+      for(var d=0;d<=La+Lb-2;d++){
+        if(type==='homo'&&d>La-1+0&&false){}
+        var P=[];
+        for(var i=Math.max(0,d-(Lb-1));i<=Math.min(La-1,d);i++)P.push([i,d-i]);
+        var tmp=[];anScanDiag(type,a,b,A,B,P,cond,minBp,tmp);
+        // homodimer: diagonal d and its mirror describe the same helix; keep i1<=j1
+        tmp.forEach(function(h){if(type!=='homo'||h.i1<=h.j1)out.push(h);});
+      }
+    }
+  }
+  return out;
+}
+
+// --- compatibility between two helices (single copy of each strand) ---
+function anOv(a1,a2,b1,b2){return Math.max(a1,b1)<Math.min(a2,b2);}
+function anRanges(h){return h.type==='intra'?[[h.a,h.i1,h.i2],[h.a,h.j1,h.j2]]:[[h.a,h.i1,h.i2],[h.b,h.j1,h.j2]];}
+function anConflict(p,q){
+  var rp=anRanges(p),rq=anRanges(q);
+  for(var x=0;x<2;x++)for(var y=0;y<2;y++)if(rp[x][0]===rq[y][0]&&anOv(rp[x][1],rp[x][2],rq[y][1],rq[y][2]))return true;
+  if(p.type==='inter'&&q.type==='inter'&&p.a===q.a&&p.b===q.b){
+    if(!((p.i1<q.i1&&p.j1>q.j1)||(q.i1<p.i1&&q.j1>p.j1)))return true;
+  }
+  function hpCross(hp,o){
+    var s=hp.i1,e=hp.j2;
+    if(o.type==='intra'){if(o.a!==hp.a)return false;var s2=o.i1,e2=o.j2;return (s<s2&&s2<e&&e<e2)||(s2<s&&s<e2&&e2<e);}
+    var rr=anRanges(o);for(var t=0;t<2;t++)if(rr[t][0]===hp.a&&anOv(s,e,rr[t][1],rr[t][2]))return true;
+    return false;
+  }
+  if(p.type==='intra'&&hpCross(p,q))return true;
+  if(q.type==='intra'&&hpCross(q,p))return true;
+  return false;
+}
+
+// --- enumerate structures = connected sets of compatible helices ---
+function anEnumerate(H,N,cap){
+  var n=H.length,C=[];
+  for(var p=0;p<n;p++){C.push(new Uint8Array(n));}
+  for(var p=0;p<n;p++)for(var q=p+1;q<n;q++)if(anConflict(H[p],H[q])){C[p][q]=1;C[q][p]=1;}
+  var structs=[],cur=[],count=0,over=false;
+  function record(){
+    var par=[];for(var i=0;i<N;i++)par.push(i);
+    function f(x){while(par[x]!==x)x=par[x]=par[par[x]];return x;}
+    var touched={},dH=0,dS=0;
+    var tree=[];
+    for(var t=0;t<cur.length;t++){
+      var h=H[cur[t]];touched[h.a]=1;touched[h.b]=1;dH+=h.dH;dS+=h.dS;
+      if(h.a===h.b)continue;
+      if(f(h.a)!==f(h.b)){par[f(h.a)]=f(h.b);tree.push(h);continue;}
+      // ring closure: path a->b through tree helices
+      var prev={},q=[h.a];prev[h.a]=null;
+      while(q.length){var x=q.shift();if(x===h.b)break;tree.forEach(function(e){var y=e.a===x?e.b:(e.b===x?e.a:-1);if(y>=0&&!(y in prev)){prev[y]={from:x,e:e};q.push(y);}});}
+      var path=[],x=h.b;while(prev[x]){path.unshift(prev[x].e);x=prev[x].from;}
+      var ringH=[h].concat(path),ringS=[h.a],gaps=[];
+      var sCur=h.a;
+      for(var u=0;u<path.length;u++){var e=path[u];gaps.push(anGap(anRangeOn(ringH[u],sCur),anRangeOn(e,sCur)));sCur=(e.a===sCur)?e.b:e.a;}
+      gaps.push(anGap(anRangeOn(path[path.length-1],h.b),anRangeOn(h,h.b)));
+      var rg=anRingDHS(path.length+1,gaps);
+      dH+=-INIT_P[0]+rg[0];dS+=-INIT_P[1]+rg[1];
+    }
+    var ks=Object.keys(touched).map(Number).sort(function(x,y){return x-y;});
+    var r=f(ks[0]);for(var t=1;t<ks.length;t++)if(f(ks[t])!==r)return;
+    structs.push({h:cur.slice(),dH:dH,dS:dS,members:ks});
+  }
+  function rec(start){
+    for(var q=start;q<n;q++){
+      if(over)return;
+      var ok=true;for(var t=0;t<cur.length;t++)if(C[q][cur[t]]){ok=false;break;}
+      if(!ok)continue;
+      cur.push(q);count++;if(count>cap){over=true;cur.pop();return;}
+      record();rec(q+1);cur.pop();
+    }
+  }
+  rec(0);
+  return{structs:structs,over:over};
+}
+
+// --- equilibrium (mass action, 1 M standard state) ---
+function anSolve(cx,logQ,t,lam0){
+  var N=t.length,M=cx.length,lam;
+  var lt=t.map(Math.log),ltmin=Math.min.apply(null,lt);
+  if(lam0)lam=lam0.slice();
+  else{
+    var s=0;
+    for(var c=0;c<M;c++){var nn=0,v=logQ[c];for(var i=0;i<N;i++){v+=cx[c].n[i]*lt[i];nn+=cx[c].n[i];}s=Math.max(s,(v-ltmin)/nn);}
+    lam=lt.map(function(x){return x-s;});
+  }
+  function concs(L){var out=new Array(M);for(var c=0;c<M;c++){var v=logQ[c];for(var i=0;i<N;i++)v+=cx[c].n[i]*L[i];out[c]=Math.exp(v);}return out;}
+  function F(L,cc){var f=0;for(var c=0;c<M;c++)f+=cc[c];for(var i=0;i<N;i++)f-=t[i]*L[i];return f;}
+  var cc=concs(lam);
+  for(var it=0;it<300;it++){
+    var g=new Array(N).fill(0),Hm=[];for(var i=0;i<N;i++)Hm.push(new Array(N).fill(0));
+    for(var c=0;c<M;c++){var n=cx[c].n,v=cc[c];if(!v)continue;for(var i=0;i<N;i++){if(!n[i])continue;g[i]+=n[i]*v;for(var j=0;j<N;j++)if(n[j])Hm[i][j]+=n[i]*n[j]*v;}}
+    var err=0;for(var i=0;i<N;i++){g[i]-=t[i];err=Math.max(err,Math.abs(g[i])/t[i]);}
+    if(err<1e-10)break;
+    for(var i=0;i<N;i++)Hm[i][i]+=1e-30;
+    var d=anLinSolve(Hm,g.map(function(x){return -x;}));
+    var mx=0;for(var i=0;i<N;i++)mx=Math.max(mx,Math.abs(d[i]));
+    if(mx>8)d=d.map(function(x){return x*8/mx;});
+    var f0=F(lam,cc),gd=0;for(var i=0;i<N;i++)gd+=g[i]*d[i];
+    var step=1,nl,ncc;
+    for(var ls=0;ls<60;ls++){
+      nl=lam.map(function(x,i){return x+step*d[i];});ncc=concs(nl);
+      if(F(nl,ncc)<=f0+1e-4*step*gd)break;step*=0.5;
+    }
+    lam=nl;cc=ncc;
+  }
+  return{lam:lam,c:cc};
+}
+function anLinSolve(A,b){
+  var n=b.length,M=A.map(function(r,i){return r.slice().concat([b[i]]);});
+  for(var c=0;c<n;c++){
+    var p=c;for(var r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    var tmp=M[c];M[c]=M[p];M[p]=tmp;
+    var pv=M[c][c]||1e-300;
+    for(var r=0;r<n;r++){if(r===c)continue;var f=M[r][c]/pv;if(!f)continue;for(var k=c;k<=n;k++)M[r][k]-=f*M[c][k];}
+  }
+  return M.map(function(r,i){return r[n]/(r[i]||1e-300);});
+}
+
+// --- main run ---
+function anGetCond(){
+  var na=parseFloat(document.getElementById('an-na').value);if(!(na>=0))na=50;
+  var mg=parseFloat(document.getElementById('an-mg').value);if(!(mg>=0))mg=0;
+  var T=parseFloat(document.getElementById('an-temp').value);if(isNaN(T))T=25;
+  var minBp=parseInt(document.getElementById('an-minbp').value)||4;
+  var naEq=na+120*Math.sqrt(mg);
+  naEq=Math.max(naEq,1);
+  return{na:na,mg:mg,naM:naEq/1000,naEq:naEq,Tc:T,TK:T+273.15,minBp:minBp};
+}
+function anRun(){
+  var box=document.getElementById('an-result');
+  box.innerHTML='<div class="tips">計算中…</div>';
+  setTimeout(function(){
+    try{anRunCore();}catch(e){box.innerHTML='<div class="mismatch">エラー: '+anEsc(e.message||e)+'</div>';console.error(e);}
+  },20);
+}
+function anRunCore(){
+  var cond=anGetCond();
+  var act=strands.filter(function(s){return anClean(s.seq).length>0;});
+  var box=document.getElementById('an-result');
+  if(!act.length){box.innerHTML='<div class="tips">配列を入力してください。</div>';return;}
+  var seqs=act.map(function(s){return anClean(s.seq);});
+  var tot=act.map(function(s){var c=parseFloat(s.conc);return (c>0?c:1)*1e-6;});
+  var N=act.length,idIdx={};act.forEach(function(s,i){idIdx[s.id]=i;});
+  var all=anFindHelices(seqs,cond,cond.minBp);
+
+  // designed helices from applied pairs
+  var designed=[];
+  pairs.forEach(function(p){
+    if(!(p.s1 in idIdx)||!(p.s2 in idIdx))return;
+    var a=idIdx[p.s1],b=idIdx[p.s2],f1=p.from1,t1=p.to1,f2=p.from2,t2=p.to2;
+    var type=p.self||a===b?'intra':'inter';
+    if(type==='inter'&&a>b){var x=a;a=b;b=x;x=f1;f1=f2;f2=x;x=t1;t1=t2;t2=x;}
+    if(type==='intra'&&f1>f2){var x=f1;f1=f2;f2=x;x=t1;t1=t2;t2=x;}
+    var d=f1+(t2-1),best=-1,bo=0;
+    all.forEach(function(h,hi){
+      if(h.type!==type||h.a!==a||h.b!==b||h.diag!==d)return;
+      if(h.i1===f1&&h.i2===t1)best=hi;
+    });
+    if(best<0){
+      var P=[];for(var k=0;k<t1-f1;k++)P.push([f1+k,t2-1-k]);
+      var h=anHelixFromRange(type,a,b,seqs[a],seqs[b],P,0,P.length-1,cond);
+      if(h){all.push(h);best=all.length-1;}
+    }
+    if(best>=0&&designed.indexOf(best)<0)designed.push(best);
+  });
+
+  // candidate filter
+  var TK=cond.TK,thr=-1.0;
+  var idx=all.map(function(h,i){return i;}).filter(function(i){return designed.indexOf(i)>=0||(all[i].type!=='homo'&&anDG(all[i],Math.min(TK,310.15))<=thr);});
+  idx.sort(function(x,y){return anDG(all[x],TK)-anDG(all[y],TK);});
+  // trimmed variants so that overlapping helices (branch points, flaps) can shift by a few nt
+  (function(){
+    var base=idx.slice(0,40),seen={};
+    all.forEach(function(h){seen[h.type+h.a+'_'+h.b+'_'+h.i1+'_'+h.i2+'_'+h.j1]=1;});
+    var add=[];
+    for(var x=0;x<base.length;x++)for(var y=0;y<base.length;y++){
+      if(x===y)continue;var p=all[base[x]],q=all[base[y]];
+      var rp=anRanges(p),rq=anRanges(q);
+      for(var u=0;u<2;u++)for(var v=0;v<2;v++){
+        if(rp[u][0]!==rq[v][0])continue;
+        var o=Math.min(rp[u][2],rq[v][2])-Math.max(rp[u][1],rq[v][1]);
+        if(o<=0||o>4)continue;
+        // which end of p (in helix index k) covers the overlap?
+        var atStart=(u===0)?(rq[v][1]<=rp[u][1]):(rq[v][2]>=rp[u][2]);
+        for(var tr=o;tr<=o;tr++){
+          var nh=atStart?anTrim(p,tr,0,seqs,cond):anTrim(p,0,tr,seqs,cond);
+          if(!nh)continue;var kk=nh.type+nh.a+'_'+nh.b+'_'+nh.i1+'_'+nh.i2+'_'+nh.j1;
+          if(seen[kk])continue;seen[kk]=1;nh.trimOf=base[x];add.push(nh);
+        }
+      }
+    }
+    add.forEach(function(h){all.push(h);idx.push(all.length-1);});
+    idx.sort(function(x,y){return anDG(all[x],TK)-anDG(all[y],TK);});
+  })();
+  var K=48,res,H,truncated=false;
+  while(true){
+    var keep=idx.filter(function(i,r){return r<K||designed.indexOf(i)>=0;});
+    H=keep.map(function(i){return all[i];});
+    res=anEnumerate(H,N,250000);
+    if(!res.over||K<=10)break;
+    K-=6;truncated=true;
+  }
+  if(res.over)truncated=true;
+  var designedH=designed.map(function(i){return H.indexOf(all[i]);}).filter(function(i){return i>=0;});
+  var homos=all.filter(function(h){return h.type==='homo'&&anDG(h,Math.min(TK,310.15))<=thr;}).sort(function(x,y){return anDG(x,TK)-anDG(y,TK);}).slice(0,12);
+
+  // complexes
+  var cmap={},cx=[];
+  function getC(key,n,members){if(!cmap[key]){cmap[key]={key:key,n:n,members:members,structs:[]};cx.push(cmap[key]);}return cmap[key];}
+  for(var i=0;i<N;i++){var n=new Array(N).fill(0);n[i]=1;getC(''+i,n,[i]).structs.push({h:[],dH:0,dS:0});}
+  res.structs.forEach(function(s){var n=new Array(N).fill(0);s.members.forEach(function(m){n[m]=1;});getC(s.members.join('-'),n,s.members).structs.push(s);});
+  homos.forEach(function(h){var n=new Array(N).fill(0);n[h.a]=2;var c=getC(h.a+'x2',n,[h.a,h.a]);c.homo=true;c.structs.push({h:[],homoH:h,dH:h.dH,dS:h.dS});});
+
+  function logQs(TK){
+    return cx.map(function(c){
+      var mx=-Infinity,vals=c.structs.map(function(s){var v=-(s.dH*1000-TK*s.dS)/(R_CAL*TK);if(v>mx)mx=v;return v;});
+      var sum=0;vals.forEach(function(v){sum+=Math.exp(v-mx);});return mx+Math.log(sum);
+    });
+  }
+  function analyzeAt(TK,lam0){
+    var lq=logQs(TK),sol=anSolve(cx,lq,tot,lam0);
+    var hp=new Array(H.length).fill(0),full=0,mfe=[];
+    cx.forEach(function(c,ci){
+      var conc=sol.c[ci],best=null,bv=-Infinity;
+      c.structs.forEach(function(s){
+        var v=-(s.dH*1000-TK*s.dS)/(R_CAL*TK),w=Math.exp(v-lq[ci])*conc;
+        if(v>bv){bv=v;best=s;}
+        for(var t=0;t<s.h.length;t++)hp[s.h[t]]+=w;
+        if(designedH.length&&s.h.length>=designedH.length){var ok=true;for(var t=0;t<designedH.length;t++)if(s.h.indexOf(designedH[t])<0){ok=false;break;}if(ok)full+=w;}
+      });
+      mfe.push(best);
+    });
+    var hpf=hp.map(function(v,hi){var h=H[hi];return v/Math.min(tot[h.a],tot[h.b]);});
+    return{lam:sol.lam,c:sol.c,hp:hpf,full:full,mfe:mfe};
+  }
+  // temperature sweep 95 -> 0
+  var Ts=[],sweep=[],lam=null;
+  for(var T=95;T>=0;T--){var r=analyzeAt(T+273.15,lam);lam=r.lam;Ts.push(T);sweep.push(r);}
+  var ev=analyzeAt(TK,null);
+
+  // reference structure: designed helices, else MFE of dominant multistrand complex
+  var refH=designedH.slice(),refLabel='設計構造（Apply した領域）',refKey=null;
+  var mass=cx.map(function(c,ci){var m=0;for(var i=0;i<N;i++)m+=c.n[i]*ev.c[ci];return m;});
+  if(!refH.length){
+    var bi=-1,bm=0;
+    cx.forEach(function(c,ci){var st=ev.mfe[ci];if(!st||c.homo)return;if((c.members.length>1||st.h.length)&&mass[ci]>bm){bm=mass[ci];bi=ci;}});
+    if(bi>=0){refH=ev.mfe[bi].h.slice();refLabel='予測された最安定構造（'+cxName(cx[bi])+'）';}
+  }
+  var refMembers={};refH.forEach(function(hi){refMembers[H[hi].a]=1;refMembers[H[hi].b]=1;});
+  var refMemberList=Object.keys(refMembers).map(Number).sort(function(a,b){return a-b;});
+  function cxName(c){
+    if(c.homo)return anEsc(act[c.members[0]].name)+' ホモ二量体';
+    return c.members.map(function(m){return anEsc(act[m].name);}).join(' · ');
+  }
+  AN.last={act:act,seqs:seqs,H:H,cx:cx,ev:ev,refH:refH,cond:cond,tot:tot,designedH:designedH};
+
+  // ===== report =====
+  var out=[];
+  var condTxt='Na⁺ '+cond.na+' mM'+(cond.mg?(', Mg²⁺ '+cond.mg+' mM（Na⁺換算 '+cond.naEq.toFixed(0)+' mM）'):'')+', '+cond.Tc+' °C';
+  out.push('<div class="an-cond">条件: '+condTxt+' / 濃度: '+act.map(function(s,i){return anEsc(s.name)+' '+(tot[i]*1e6)+' µM';}).join(', ')+'</div>');
+
+  // verdict
+  var warns=[];
+  if(refH.length){
+    var refKeyStr=refMemberList.join('-'),rci=cx.findIndex(function(c){return c.key===refKeyStr;});
+    var tmin=Math.min.apply(null,refMemberList.map(function(m){return tot[m];}));
+    var fullY=designedH.length?ev.full/tmin:null;
+    var arms=refH.map(function(hi){return ev.hp[hi];});
+    var minArm=Math.min.apply(null,arms);
+    var y=designedH.length?fullY:minArm;
+    var cls=y>=0.9?'an-good':(y>=0.6?'an-warn':'an-bad');
+    out.push('<div class="an-verdict '+cls+'"><b>'+refLabel+'</b><br>'
+      +(designedH.length?'完全な設計構造（全アーム形成）の収率: <b>'+(fullY*100).toFixed(1)+'%</b>（制限鎖基準, '+cond.Tc+' °C）':'各アームの形成率（最小）: <b>'+(minArm*100).toFixed(1)+'%</b>')
+      +'</div>');
+    // arms table
+    var rows=refH.map(function(hi,k){
+      var h=H[hi],p=ev.hp[hi];
+      var t50=anT50(Ts,sweep.map(function(r){return r.hp[hi];}));
+      return '<tr><td><span class="an-sw" style="background:'+SC[k%6]+'"></span>'+anHName(h,act)+'</td><td>'+h.nwc+(h.nmm?' (+'+h.nmm+' mm)':'')+'</td><td>'+anDG(h,TK).toFixed(1)+'</td><td>'+anTmIso(h,tot).toFixed(1)+'</td><td>'+(t50==null?'—':t50.toFixed(0))+'</td><td><b>'+(p*100).toFixed(1)+'%</b></td></tr>';
+    }).join('');
+    out.push('<table class="an-tbl"><tr><th>ヘリックス（アーム）</th><th>bp</th><th>ΔG('+cond.Tc+'°C)<br>kcal/mol</th><th>単独Tm<br>°C</th><th>文脈中<br>T50 °C</th><th>形成率<br>'+cond.Tc+'°C</th></tr>'+rows+'</table>');
+    refH.forEach(function(hi){
+      var h=H[hi],p=ev.hp[hi];
+      if(p<0.9)warns.push(['bad',anHName(h,act)+' の形成率が '+(p*100).toFixed(0)+'%。アームが短い/AT リッチ、または競合ペアリングに負けています。']);
+      else if(anTmIso(h,tot)<cond.Tc+15)warns.push(['warn',anHName(h,act)+' は単独 Tm が '+anTmIso(h,tot).toFixed(0)+' °C で使用温度に近い（+15 °C 未満）。結晶化・EMSA などの条件で端がほつれる可能性。']);
+    });
+    // competing helices
+    var refSet={};refH.forEach(function(hi){refSet[hi]=1;});
+    var comp=H.map(function(h,hi){return{hi:hi,p:ev.hp[hi]};}).filter(function(o){return !refSet[o.hi];}).sort(function(a,b){return b.p-a.p;});
+    comp.filter(function(o){return o.p>=0.05;}).slice(0,8).forEach(function(o){
+      var short=H[o.hi].nwc<=5;
+      warns.push([short?'warn':'bad',(short?'短い対合（≤5 bp、モデル誤差大・参考値）: ':'')+'競合ペアリング: '+anHName(H[o.hi],act)+'（'+H[o.hi].nwc+' bp, ΔG '+anDG(H[o.hi],TK).toFixed(1)+'）が '+(o.p*100).toFixed(0)+'% 形成。']);
+    });
+    comp.filter(function(o){return o.p>=0.01&&o.p<0.05;}).slice(0,5).forEach(function(o){
+      warns.push(['warn','弱い競合: '+anHName(H[o.hi],act)+'（'+(o.p*100).toFixed(1)+'%）']);
+    });
+    // designed regions overlapping each other
+    for(var x=0;x<designedH.length;x++)for(var y=x+1;y<designedH.length;y++){
+      var p=H[designedH[x]],q=H[designedH[y]],rp=anRanges(p),rq=anRanges(q);
+      for(var u=0;u<2;u++)for(var v=0;v<2;v++){
+        if(rp[u][0]!==rq[v][0])continue;var o=Math.min(rp[u][2],rq[v][2])-Math.max(rp[u][1],rq[v][1]);
+        if(o>0&&!(p.type==='intra'&&p===q))warns.push(['bad','設計した領域が重なっています: '+anEsc(act[rp[u][0]].name)+' の '+(Math.max(rp[u][1],rq[v][1])+1)+'–'+Math.min(rp[u][2],rq[v][2])+' nt を「'+anHName(p,act)+'」と「'+anHName(q,act)+'」が取り合います（分岐点が '+o+' nt 動ける＝境界が固定されていない可能性）。']);
+      }
+    }
+    // junction mobility
+    anJunctionCheck(refH.map(function(hi){return H[hi];}),seqs,act).forEach(function(w){warns.push(w);});
+  }
+  // homodimers & free strands
+  cx.forEach(function(c,ci){
+    if(c.homo){var f=2*ev.c[ci]/tot[c.members[0]];if(f>=0.02)warns.push([f>=0.1?'bad':'warn',cxName(c)+' に '+(f*100).toFixed(0)+'% の鎖が取られています（'+anHName(c.structs[0].homoH,act)+'）。']);}
+  });
+  for(var i=0;i<N;i++){
+    var ci=cx.findIndex(function(c){return c.key===''+i;});
+    var f=ev.c[ci]/tot[i];
+    var mf=ev.mfe[ci];
+    if(f>=0.1){
+      var hpTxt=(mf&&mf.h.length)?'（主にヘアピン '+anHName(H[mf.h[0]],act)+'）':'';
+      warns.push([refMembers[i]?'bad':'warn',anEsc(act[i].name)+' の '+(f*100).toFixed(0)+'% が単量体のまま'+hpTxt+'。'+(refMembers[i]?'化学量論（濃度比）またはアームの安定性を確認。':'')]);
+    }
+  }
+  if(truncated)warns.push(['warn','候補ヘリックスが多いため弱いものを省略して計算しました（上位 '+K+' 本）。']);
+  if(!warns.length)warns.push(['good','大きな問題は見つかりませんでした（このモデルの範囲で）。']);
+  out.push('<div class="an-h">設計チェック</div><ul class="an-warn-list">'+warns.map(function(w){return '<li class="an-'+w[0]+'">'+(w[0]==='good'?'✓ ':w[0]==='warn'?'⚠ ':'✗ ')+w[1]+'</li>';}).join('')+'</ul>');
+
+  // complex table
+  var order=cx.map(function(c,ci){return ci;}).sort(function(a,b){return mass[b]-mass[a];}).filter(function(ci){return ev.c[ci]*1e6>=0.001;}).slice(0,10);
+  out.push('<div class="an-h">'+cond.Tc+' °C での複合体分布（平衡）</div><table class="an-tbl"><tr><th>複合体</th><th>濃度 µM</th><th>最安定構造</th></tr>'
+    +order.map(function(ci){
+      var c=cx[ci],st=ev.mfe[ci],desc;
+      if(c.homo)desc=anHName(st.homoH,act);
+      else desc=(st&&st.h.length)?st.h.map(function(hi){return anHName(H[hi],act);}).join('<br>'):'（対合なし・単鎖）';
+      return '<tr><td>'+cxName(c)+'</td><td>'+(ev.c[ci]*1e6).toFixed(3)+'</td><td class="an-small">'+desc+'</td></tr>';
+    }).join('')+'</table>');
+
+  // charts
+  if(refH.length){
+    var series=refH.map(function(hi,k){return{name:anHPlain(H[hi],act),color:SC[k%6],dash:'',vals:sweep.map(function(r){return r.hp[hi];})};});
+    if(designedH.length){var tmin2=Math.min.apply(null,refMemberList.map(function(m){return tot[m];}));series.unshift({name:'完全な設計構造',color:'#222',dash:'',width:3,vals:sweep.map(function(r){return r.full/tmin2;})});}
+    out.push('<div class="an-h">冷却（アニーリング）曲線：各ヘリックスの形成率 vs 温度</div>'+anChart(Ts,series,cond.Tc));
+  }
+  var top=cx.map(function(c,ci){return ci;}).filter(function(ci){return cx[ci].members.length>1||cx[ci].homo;}).sort(function(a,b){
+    var ma=Math.max.apply(null,sweep.map(function(r){return r.c[a];})),mb=Math.max.apply(null,sweep.map(function(r){return r.c[b];}));return mb-ma;}).slice(0,6);
+  if(top.length){
+    var ser2=top.map(function(ci,k){var c=cx[ci],tm=Math.min.apply(null,c.members.map(function(m){return tot[m];}));
+      return{name:cxName(c).replace(/&amp;/g,'&'),color:SC[(k+2)%6],dash:k>=3?'5,3':'',vals:sweep.map(function(r){return r.c[ci]*(c.homo?2:1)/tm;})};});
+    out.push('<div class="an-h">複合体の割合 vs 温度（各複合体の構成鎖のうち最少のものを基準）</div>'+anChart(Ts,ser2,cond.Tc));
+  }
+  out.push('<div class="row" style="margin-top:8px"><button onclick="anApplyRef()">予測/設計構造を「3. 描画」に反映</button><span class="tips" style="margin:0">（2. の候補選択はリセットされます）</span></div>');
+  box.innerHTML=out.join('');
+}
+function anT50(Ts,vals){
+  for(var k=1;k<Ts.length;k++){if(vals[k-1]<0.5&&vals[k]>=0.5){var f=(0.5-vals[k-1])/(vals[k]-vals[k-1]);return Ts[k-1]+(Ts[k]-Ts[k-1])*f;}}
+  if(vals[0]>=0.5)return 95;return null;
+}
+function anTmIso(h,tot){
+  if(h.type==='intra')return h.dH*1000/h.dS-273.15;
+  if(h.type==='homo')return h.dH*1000/(h.dS+R_CAL*Math.log(h.sym?tot[h.a]:tot[h.a]/4))-273.15;
+  var ca=Math.max(tot[h.a],tot[h.b]),cb=Math.min(tot[h.a],tot[h.b]);
+  return h.dH*1000/(h.dS+R_CAL*Math.log(ca-cb/2))-273.15;
+}
+function anHName(h,act){
+  var na=anEsc(act[h.a].name),nb=anEsc(act[h.b].name);
+  if(h.type==='intra')return na+' '+(h.i1+1)+'–'+h.i2+' ⟷ '+(h.j1+1)+'–'+h.j2+' <span class="an-small">(hairpin, loop '+h.loop+')</span>';
+  return na+' '+(h.i1+1)+'–'+h.i2+' ⟷ '+nb+(h.type==='homo'?'′':'')+' '+(h.j1+1)+'–'+h.j2;
+}
+function anHPlain(h,act){
+  if(h.type==='intra')return act[h.a].name+' '+(h.i1+1)+'-'+h.i2+'/'+(h.j1+1)+'-'+h.j2;
+  return act[h.a].name+' '+(h.i1+1)+'-'+h.i2+' / '+act[h.b].name+' '+(h.j1+1)+'-'+h.j2;
+}
+
+// --- branch-point mobility / flap equilibration check ---
+function anJunctionCheck(hs,seqs,act){
+  var pm={},occ=[];AN._jhs=hs;
+  function key(s,i){return s+':'+i;}
+  hs.forEach(function(h,hk){
+    var n=h.i2-h.i1;
+    for(var k=0;k<n;k++){var x=h.i1+k,y=h.j2-1-k;pm[key(h.a,x)]=[h.b,y,hk];pm[key(h.b,y)]=[h.a,x,hk];}
+    anRanges(h).forEach(function(r){occ.push({s:r[0],from:r[1],to:r[2],hk:hk});});
+  });
+  var warns=[],seen={};
+  for(var X=0;X<seqs.length;X++){
+    var rs=occ.filter(function(o){return o.s===X;}).sort(function(a,b){return a.from-b.from;});
+    for(var r=0;r+1<rs.length;r++){
+      var r1=rs[r],r2=rs[r+1];
+      if(r1.to!==r2.from||r1.hk===r2.hk)continue;
+      var p=r1.to,S=seqs[X];
+      var YP=pm[key(X,p-1)],ZP=pm[key(X,p)];if(!YP||!ZP)continue;
+      var Y=YP[0],y=YP[1],Z=ZP[0],z=ZP[1];
+      // Y extends over X[p..] (toward Y 5')
+      var k=0;while(p+k<r2.to-1&&y-1-k>=0&&anWC(S[p+k],seqs[Y][y-1-k]))k++;
+      if(k>0)warns.push(anMobMsg(X,p,Y,y-1,Z,z,k,pm,seqs,act,"5′"));
+      // Z extends over X[..p-1] (toward Z 3')
+      var k2=0;while(p-1-k2>r1.from&&z+1+k2<seqs[Z].length&&anWC(S[p-1-k2],seqs[Z][z+1+k2]))k2++;
+      if(k2>0)warns.push(anMobMsg(X,p,Z,z+1,Y,y,k2,pm,seqs,act,"3′"));
+    }
+  }
+  warns=warns.filter(function(w){if(!w||seen[w[1]])return false;seen[w[1]]=1;return true;});
+  var mig=warns.filter(function(w){return w[2]==='mig';}),rest=warns.filter(function(w){return w[2]!=='mig';});
+  if(mig.length){
+    var locs=[];mig.forEach(function(w){if(locs.indexOf(w[3])<0)locs.push(w[3]);});
+    rest.unshift(['bad','分岐点移動（branch migration）が可能な境界: '+locs.join(', ')+'。境界をはさむ塩基対を入れ替えても全て Watson–Crick 対のまま（≒等エネルギー）なので、分岐点が固定されません。Seeman の immobile junction 条件（分岐点で配列の2回対称性を作らない）を満たすよう、境界の塩基対を変更してください。例: '+mig[0][1]]);
+  }
+  return rest;
+}
+function anMobMsg(X,p,Y,yNext,Z,z,k,pm,seqs,act,side){
+  var nX=anEsc(act[X].name),nY=anEsc(act[Y].name),nZ=anEsc(act[Z].name);
+  var occ=pm[Y+':'+yNext];
+  var where=nX+' の '+p+'/'+(p+1)+' nt 境界（分岐点）';
+  if(!occ){
+    return['bad',where+': '+nY+' の'+side+'側の未対合塩基（'+(yNext+1)+' nt〜）が '+nX+' と相補で、'+nZ+' と置き換わり分岐点が最大 '+k+' nt 移動しえます（フラップ平衡化／分岐点のずれ）。境界の塩基を非相補にすると固定できます。'];
+  }
+  var W=occ[0],w=occ[1];
+  var both=anWC(seqs[Z][z],seqs[W][w]);
+  // the released Z/W bases must extend an existing Z–W helix (true 4-way branch migration step)
+  var ext=AN._jhs&&AN._jhs.some(function(e){return ((e.a===Z&&e.b===W)||(e.a===W&&e.b===Z))&&(z+w===e.i1+e.j2-1);});
+  if(both&&ext)return['bad',where+': '+nY+'('+(yNext+1)+')↔'+nX+' と '+nZ+'('+(z+1)+')↔'+anEsc(act[W].name)+'('+(w+1)+') が同時に組み替え可能 → 分岐点移動（branch migration）が起こりえます（≥'+k+' step）。','mig',nX+' '+p+'/'+(p+1)];
+  return null;
+}
+
+// --- SVG chart ---
+function anChart(Ts,series,markT){
+  var W=640,Hh=250,ml=44,mr=12,mt=10,mb=34,pw=W-ml-mr,ph=Hh-mt-mb;
+  function X(t){return ml+pw*(t/95);} function Y(v){return mt+ph*(1-Math.max(0,Math.min(1,v)));}
+  var s='<svg class="an-chart" viewBox="0 0 '+W+' '+Hh+'" xmlns="http://www.w3.org/2000/svg">';
+  for(var v=0;v<=1.001;v+=0.25)s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#ddd" stroke-width="1"/><text x="'+(ml-6)+'" y="'+(Y(v)+4)+'" font-size="11" text-anchor="end" fill="#777">'+Math.round(v*100)+'%</text>';
+  for(var t=0;t<=95;t+=10)s+='<text x="'+X(t)+'" y="'+(Hh-mb+16)+'" font-size="11" text-anchor="middle" fill="#777">'+t+'</text>';
+  s+='<text x="'+(ml+pw/2)+'" y="'+(Hh-4)+'" font-size="11" text-anchor="middle" fill="#777">温度 (°C)</text>';
+  s+='<line x1="'+X(markT)+'" x2="'+X(markT)+'" y1="'+mt+'" y2="'+(mt+ph)+'" stroke="#999" stroke-dasharray="3,3"/>';
+  series.forEach(function(se){
+    var d=Ts.map(function(t,i){return (i?'L':'M')+X(t).toFixed(1)+','+Y(se.vals[i]).toFixed(1);}).join('');
+    s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="'+(se.width||2)+'"'+(se.dash?' stroke-dasharray="'+se.dash+'"':'')+'><title>'+anEsc(se.name)+'</title></path>';
+  });
+  s+='</svg><div class="an-legend">'+series.map(function(se){return '<span><span class="an-sw" style="background:'+se.color+'"></span>'+anEsc(se.name)+'</span>';}).join('')+'</div>';
+  return s;
+}
+
+function anApplyRef(){
+  var L=AN.last;if(!L||!L.refH.length)return;
+  autoDetect();
+  pairs=L.refH.map(function(hi,k){
+    var h=L.H[hi];
+    return{s1:L.act[h.a].id,from1:h.i1,to1:h.i2,s2:L.act[h.b].id,from2:h.j1,to2:h.j2,antiparallel:true,key:'pred_'+k,did:null,
+      tm:Math.round(anTmIso(h,L.tot)*10)/10,self:h.type==='intra',loopLen:h.type==='intra'?h.loop:null};
+  });
+  draw();
+  document.getElementById('cv').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+renderStrands();initPan();
+var outerEl=document.getElementById('canvas-outer');
+var cvEl=document.getElementById('cv');
+cvEl.width=outerEl.clientWidth;cvEl.height=outerEl.clientHeight;
+cvEl.style.width=outerEl.clientWidth+'px';cvEl.style.height=outerEl.clientHeight+'px';
+</script>
+</body>
+</html>
