@@ -83,6 +83,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 #draw-btn.stale{background:var(--color-background-warning);color:var(--color-text-warning);border-color:var(--color-border-warning);}
 .an-cond{font-size:12px;color:var(--color-text-secondary,#666);margin:6px 0;}
 .an-verdict{font-size:13px;padding:8px 10px;border-radius:8px;margin:8px 0;line-height:1.6;border:1px solid;}
+.an-info{color:var(--color-text-secondary);}
 .an-good{color:var(--color-text-success,#1b6e2a);}
 .an-warn{color:var(--color-text-warning,#8a5a00);}
 .an-bad{color:var(--color-text-danger,#b3261e);}
@@ -174,6 +175,16 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .jp-other{cursor:default;color:var(--color-text-secondary);}
 .jp-best{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--color-background-success);color:var(--color-text-success);}
 .jp-note{color:var(--color-text-secondary);font-size:11px;line-height:1.6;margin-top:8px;}
+.link-btn{border:none;background:none;padding:4px 0 0;font-size:12px;color:var(--color-text-primary);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+.tips-doc{font-size:12.5px;line-height:1.7;}
+.tips-lead{color:var(--color-text-secondary);margin-bottom:10px;max-width:880px;}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;}
+.tips-grid section{border:1px solid var(--color-border-tertiary);border-radius:8px;padding:8px 12px;background:var(--color-background-primary);}
+.tips-grid h4{font-size:13px;font-weight:600;margin-bottom:4px;}
+.tips-grid ul{padding-left:1.1em;}
+.tips-grid li{margin:2px 0;}
+.tips-grid sup{font-size:10px;}
+.tips-refs{font-size:11px;color:var(--color-text-secondary);margin:10px 0 0 1.4em;line-height:1.6;}
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr);}
   .side{position:static;max-height:none;overflow:visible;}
@@ -215,6 +226,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
       <label>考慮する最小ヘリックス<span><input type="number" id="an-minbp" value="4" min="3" max="12" onchange="schedulePredict()"> bp</span></label>
     </div>
     <div class="tips" style="margin-top:6px">鎖の濃度は 1. の各鎖の µM 欄で設定します。配列・対合・条件を変えると、図と予測は自動で更新されます。</div>
+    <button class="link-btn" onclick="showTab('tips');document.getElementById('tab-tips').scrollIntoView({behavior:'smooth',block:'start'})">条件の決め方（バッファー・濃度・手順）›</button>
   </section>
 </aside>
 <main class="main">
@@ -249,12 +261,73 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
     <button class="tab" data-tab="arms" onclick="showTab('arms')">アーム</button>
     <button class="tab" data-tab="curves" onclick="showTab('curves')">冷却曲線</button>
     <button class="tab" data-tab="cx" onclick="showTab('cx')">複合体</button>
+    <button class="tab" data-tab="tips" onclick="showTab('tips')">実験条件のヒント</button>
     <button class="tab" data-tab="model" onclick="showTab('model')">モデル・文献</button>
   </div>
   <div class="tab-panel" id="tab-checks"></div>
   <div class="tab-panel" id="tab-arms"></div>
   <div class="tab-panel" id="tab-curves"></div>
   <div class="tab-panel" id="tab-cx"></div>
+  <div class="tab-panel" id="tab-tips"><div class="tips-doc">
+    <p class="tips-lead">決まった「正解」はなく、アニーリングした DNA をその後どの実験に使うかで決めます。研究室の既存プロトコルや、同じ因子を扱った論文の条件に合わせるのが第一です。以下は一般によく使われる条件と、決めるときの考え方です。</p>
+    <div class="tips-grid">
+      <section><h4>バッファー</h4>
+        <ul>
+          <li>基本形：10 mM Tris-HCl（pH 7.5–8.0）、50–100 mM NaCl（または KCl）、1 mM EDTA</li>
+          <li>Mg²⁺ を入れる場合：EDTA を抜いて 5–10 mM MgCl₂ を加えます（EDTA は Mg²⁺ をキレートするので併用しない）。</li>
+          <li>塩濃度が高いほど二本鎖は安定。アームが短い（10 bp 前後）ほど効きます。3. の Na⁺・Mg²⁺ を変えて形成率の変化を確認できます。</li>
+        </ul></section>
+      <section><h4>Holliday junction と Mg²⁺</h4>
+        <ul>
+          <li>Mg²⁺ などの金属イオンがあると、HJ は 2 組のアームが同軸に積み重なった stacked-X 構造に折りたたまれ、ないと 4 本のアームが開いた形になります<sup>1</sup>。</li>
+          <li>タンパク質によって結合する形が違うことがあるので、構造解析では複合体を作る条件（Mg²⁺ の有無）に合わせます。</li>
+          <li>このツールは、この形の変化は計算していません。</li>
+        </ul></section>
+      <section><h4>濃度</h4>
+        <ul>
+          <li>鎖どうしは等モルが基本です。</li>
+          <li>生化学的な解析は µM 程度で作って希釈、結晶化・CryoEM はタンパク質と混ぜるときの必要量から逆算して高濃度で作ることが多いです。</li>
+          <li>ヘアピンを含む鎖は、高濃度では分子間の二量体ができやすくなります。低濃度で加熱後、氷上で急冷するのが一般的です。1. の濃度を上げて「ホモ二量体」の警告が出るかが目安になります。</li>
+        </ul></section>
+      <section><h4>化学量論の確認</h4>
+        <ul>
+          <li>A260 から計算した濃度は、使う吸光係数によって数 % ずれることがあります<sup>2</sup>。ずれると余った鎖が単鎖のまま残ります。</li>
+          <li>鎖の比を少しずつ変えて native PAGE で確認し、余りのない比を決めます。</li>
+          <li>結晶化に使う場合は、アニーリング後に native PAGE や陰イオン交換で目的の複合体を精製しておくと確実です。</li>
+        </ul></section>
+      <section><h4>標識 DNA を使うとき</h4>
+        <ul>
+          <li>標識鎖をできるだけすべて二本鎖にしたいときは、相補の非標識鎖を少し多めにします（1.1–1.5 倍程度がよく使われます）。</li>
+          <li>理由：平衡の計算上は 1:1 でもほぼ全部組みますが、実際は濃度測定やピペッティングの誤差が数 % あり、相補鎖が足りない分だけ標識鎖が単鎖で残るためです。ツールで 1:1 でも 100% と出るのは、濃度が正確な場合の値です。</li>
+          <li>注意：余った非標識鎖（単鎖や一部だけ組んだ複合体）はゲル上では見えませんが、タンパク質に結合しえます。競合物として働き、見かけの結合が弱くなることがあります。一本鎖 DNA に結合する因子では特に注意し、過剰は必要最小限にします。</li>
+          <li>Fork や HJ などの多本鎖基質で標識鎖以外を多めにすると、余った鎖どうしで部分構造ができます。1. の濃度を変えて「複合体」タブで確認できます。</li>
+        </ul></section>
+      <section><h4>濃度でどれくらい変わるか</h4>
+        <ul>
+          <li>二本鎖の形成は 2 分子の反応なので、濃度が高いほど安定です。目安として、<b>濃度が 10 倍になると Tm は約 3–6 °C 上がります</b>（アームが短いほど大きい）。</li>
+          <li>このツールでの例：15 bp アームの HJ の T50 は 0.01 µM で約 46 °C、1 µM で約 53 °C、100 µM で約 59 °C。10 bp の二本鎖の 37 °C での形成率は 0.01 µM で 1%、1 µM で 44%、100 µM で 92%。</li>
+          <li>使う温度が Tm より十分低ければ（目安 15–20 °C 以上）、濃度による差はほとんどありません。15 bp アームの HJ は 25 °C なら 0.01–100 µM のどれでも 99.9% です。差が出るのは、アームが短い・温度が高い・塩が少ないなど、Tm に近い条件のときです。</li>
+          <li>速さも変わります。低濃度ほど鎖が出会うのに時間がかかり、会合速度定数を 10⁶ M⁻¹s⁻¹ 程度とすると、半分が組むまでの時間は 1 µM で約 1 秒、10 nM で約 2 分、1 nM で約 20 分です<sup>3</sup>。ゆっくり冷やせば nM でも問題になりにくいですが、急冷や短時間では組み切らないことがあります。</li>
+          <li>決まった「目安濃度」はありませんが、1–10 µM 程度でアニーリングしてから使う濃度に希釈するのが確実です。希釈後に使う温度で解離しないかは、1. の濃度と評価温度を実際の値にして確認できます。</li>
+        </ul></section>
+      <section><h4>アニーリングの手順</h4>
+        <ul>
+          <li>95 °C で数分加熱し、数時間かけて室温までゆっくり冷やします（ヒートブロックの電源を切って放置、またはサーマルサイクラーでゆっくり降温）。</li>
+          <li>このツールの予測は、このゆっくり冷却した場合（各温度で平衡）を想定しています。急冷・高濃度では予測とずれることがあります。</li>
+        </ul></section>
+      <section><h4>このツールに入れるときのコツ</h4>
+        <ul>
+          <li>評価温度は実際に使う温度にします（結晶化なら 4 °C や 20 °C、活性測定なら 37 °C など）。</li>
+          <li>Mg²⁺ は Na⁺ に換算する近似式（[Na⁺] + 120√[Mg²⁺]、mM）で扱っているので、Mg²⁺ が多い条件では目安として見てください。</li>
+          <li>Tris や K⁺ の違いは区別していません。K⁺ は Na⁺ の欄に入れてください。</li>
+        </ul></section>
+    </div>
+    <ol class="tips-refs">
+      <li>Duckett DR, Murchie AIH, Diekmann S, von Kitzing E, Kemper B, Lilley DMJ. (1988) The structure of the Holliday junction, and its resolution. <i>Cell</i> 55:79–89. doi:10.1016/0092-8674(88)90011-6</li>
+      <li>Cavaluzzi MJ, Borer PN. (2004) Revised UV extinction coefficients for nucleoside-5′-monophosphates and unpaired DNA and RNA. <i>Nucleic Acids Res</i> 32:e13. doi:10.1093/nar/gnh015</li>
+      <li>会合速度定数は配列・塩濃度で 1 桁程度変わります。DNA の会合・鎖置換の速度論の例：Zhang DY, Winfree E. (2009) Control of DNA strand displacement kinetics using toehold exchange. <i>J Am Chem Soc</i> 131:17303–17314. doi:10.1021/ja906987s</li>
+    </ol>
+  </div></div>
   <div class="tab-panel" id="tab-model"><div class="an-model">
   <div>・95 °C→0 °C の各温度で熱平衡を仮定（ゆっくり冷却した場合の近似）。速い冷却・高濃度での速度論的トラップは扱いません。<br>
   ・全鎖の全組合せ（各鎖1コピー、ホモ二量体は別途）について、逆平行ヘリックス（WC 対＋孤立した単一ミスマッチ可）を探索し、両立するヘリックスの組合せ（構造）を列挙して分配関数を計算 → 質量作用則で各複合体濃度を解いています（NUPACK と同じ考え方の簡易版）。<br>
@@ -2355,8 +2428,11 @@ function anRunCore(){
     }
   }
   if(truncated)warns.push(['warn','候補ヘリックスが多いため弱いものを省略して計算しました（上位 '+K+' 本）。']);
+  var infos=[];
+  if(lastShape==='hj')infos.push('Holliday junction は Mg²⁺ の有無で形が変わります（Mg²⁺ ありで stacked-X、なしで開いた形）。このツールは形の変化は計算していないので、条件は「実験条件のヒント」タブを参照してください。');
   if(!warns.length)warns.push(['good','大きな問題は見つかりませんでした（このモデルの範囲で）。']);
-  P.checks+=('<ul class="an-warn-list">'+warns.map(function(w){return '<li class="an-'+w[0]+'">'+(w[0]==='good'?'✓ ':w[0]==='warn'?'⚠ ':'✗ ')+w[1]+'</li>';}).join('')+'</ul>');
+  P.checks+=('<ul class="an-warn-list">'+warns.map(function(w){return '<li class="an-'+w[0]+'">'+(w[0]==='good'?'✓ ':w[0]==='warn'?'⚠ ':'✗ ')+w[1]+'</li>';}).join('')
+    +infos.map(function(t){return '<li class="an-info">ℹ '+t+'</li>';}).join('')+'</ul>');
 
   // complex table
   var order=cx.map(function(c,ci){return ci;}).sort(function(a,b){return mass[b]-mass[a];}).filter(function(ci){return ev.c[ci]*1e6>=0.001;}).slice(0,10);
