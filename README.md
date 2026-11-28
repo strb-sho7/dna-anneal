@@ -24,20 +24,24 @@ Nothing to install. All calculations run in your browser, and sequences are neve
 
 ## How to use
 
-1. **Enter strands**: give each strand's sequence (5'→3') and its concentration (µM).
-2. **Detect annealing regions**: press "★ 自動検出" (auto-detect), then "Apply" the pairings you intend. The applied set becomes the *designed structure*.
-3. **Draw**: choose a shape (auto, dsDNA, Flap, HJ, …), then zoom or rotate as needed. Bases are shown as letters, each strand as a continuous coloured band running 5′→3′, and unpaired bases as faint letters. After a prediction (step 4), three things are overlaid on the figure (toggle with "予測を重ねる"):
+Input and settings are on the left; the verdict, the figure and the results are on the right. The figure and the prediction update automatically whenever a sequence, a pairing or a condition changes, so there are no buttons to press.
+
+1. **Strands**: enter each strand's sequence (5'→3') and its concentration (µM).
+2. **Pairings to design**: complementary regions are listed as candidates, and a non-overlapping set is checked by default. Adjust the checks so that only the pairings you intend are selected; the checked set becomes the *designed structure*.
+3. **Conditions**: set Na⁺ / Mg²⁺ and the working temperature.
+4. **Verdict bar (top right)**: always shows whether the design works, e.g. "✓ design yield 99.9%" or "✗ 3 problems". Click it to open the design-check tab.
+5. **Figure**: bases are shown as letters, each strand as a continuous coloured band running 5′→3′, and unpaired bases as faint letters. The prediction is overlaid (toggle with "予測を重ねる"):
    - arm formation badges (green ≥90%, orange 60–90%, red <60%; arms below 90% also get their base-pair lines in that colour)
    - ⇄ on mobile branch points
    - red dashed boxes around competing pairings
-4. **Predict annealing**: set Na⁺ / Mg²⁺ and the working temperature, then press "▶ アニーリングを予測" (predict). The results are:
-   - **Design yield**: the percentage of fully formed designed structure
-   - **Per-arm table**: fraction formed, ΔG, isolated Tm, and T50 in context
-   - **Design checks**: ✗ for problems, ⚠ for warnings, ✓ when nothing is found
-   - **Cooling curves**: the fraction of each arm and each complex versus temperature
-   - A button that sends the predicted structure to the drawing panel.
+6. **Tabs below the figure**:
+   - **Design check**: ✗ for problems, ⚠ for warnings, ✓ when nothing is found
+   - **Arms**: fraction formed, ΔG, isolated Tm, T50 in context
+   - **Cooling curves**: fraction of each arm and each complex versus temperature
+   - **Complexes**: equilibrium concentrations at the working temperature
+   - **Model & references**
 
-If nothing is applied, the tool predicts and shows the most stable structure.
+If no pairing is checked, the tool predicts the most stable structure; "予測構造を設計に採用" in the verdict bar selects it as the design.
 
 ## Model
 
