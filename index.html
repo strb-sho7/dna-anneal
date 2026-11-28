@@ -102,33 +102,105 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .an-model{font-size:11px;color:var(--color-text-secondary,#666);line-height:1.6;margin-top:10px;}
 .an-model summary{cursor:pointer;}
 .conc-input{width:64px;font-size:12px;}
+/* ---- layout v71 ---- */
+.app{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:16px;max-width:1680px;margin:0 auto;padding:12px 0 40px;align-items:start;}
+.side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;padding-right:2px;}
+.panel{background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
+.panel-h{font-size:13px;font-weight:600;margin-bottom:8px;}
+.panel-sub{font-weight:400;font-size:11px;color:var(--color-text-secondary);margin-left:4px;}
+.small-row{font-size:12px;color:var(--color-text-secondary);gap:4px;}
+.small-row input{font-size:12px;}
+.strand{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto auto;gap:4px 6px;align-items:center;margin-bottom:10px;}
+.strand .s-letter{font-size:13px;font-weight:600;}
+.strand .s-name{width:100%;font-size:13px;}
+.strand .seq-wrap{grid-column:1 / -1;display:flex;width:100%;}
+.strand .seq-input{width:100%;max-width:none;}
+.strand .s-conc{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--color-text-secondary);}
+.cand-item{gap:6px;}
+.cand-item input[type=checkbox]{margin:0;}
+.cand-item.applied{background:var(--color-background-success);border-color:var(--color-border-success);}
+.cond-grid{display:grid;grid-template-columns:1fr;gap:6px;font-size:12px;}
+.cond-grid label{display:flex;justify-content:space-between;align-items:center;color:var(--color-text-secondary);}
+.cond-grid label>span{display:inline-grid;grid-template-columns:72px 26px;gap:4px;align-items:center;}
+.cond-grid input{width:72px;font-size:12px;}
+.main{min-width:0;}
+.verdict-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:13px;cursor:pointer;min-height:46px;}
+.verdict-bar .vb-main{font-size:15px;font-weight:600;}
+.verdict-bar .vb-sub{font-size:12px;color:var(--color-text-secondary);}
+.verdict-bar .vb-act{margin-left:auto;}
+.vb-good{background:var(--color-background-success);border-color:var(--color-border-success);}
+.vb-good .vb-main{color:var(--color-text-success);}
+.vb-warn{background:var(--color-background-warning);border-color:var(--color-border-warning);}
+.vb-warn .vb-main{color:var(--color-text-warning);}
+.vb-bad{background:color-mix(in srgb, var(--color-text-danger) 12%, var(--color-background-primary));border-color:color-mix(in srgb, var(--color-text-danger) 45%, transparent);}
+.vb-bad .vb-main{color:var(--color-text-danger);}
+.vb-busy{opacity:0.75;}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:10px 0 8px;}
+.toolbar select{font-size:13px;}
+.tb-check{font-size:12px;color:var(--color-text-secondary);display:inline-flex;align-items:center;gap:4px;}
+.tb-label{font-size:12px;color:var(--color-text-secondary);}
+.tb-sep{width:1px;height:18px;background:var(--color-border-tertiary);margin:0 2px;}
+.app .canvas-outer{width:100%;aspect-ratio:auto;height:clamp(380px,calc(100vh - 290px),920px);border:1px solid var(--color-border-primary);box-shadow:none;}
+#fig-legend{margin-top:4px;}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--color-border-tertiary);margin-top:12px;overflow-x:auto;}
+.tab{border:none;border-bottom:2px solid transparent;background:none;border-radius:0;padding:7px 12px;color:var(--color-text-secondary);white-space:nowrap;}
+.tab.on{border-bottom-color:var(--color-text-primary);color:var(--color-text-primary);font-weight:600;}
+.tab .tab-n{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;font-size:11px;background:var(--color-text-danger);color:#fff;}
+.tab-panel{padding:10px 2px;}
+.tab-panel[hidden]{display:none;}
+.an-model{margin-top:0;font-size:12px;}
+.jpop{position:absolute;top:10px;right:10px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--color-background-primary);color:var(--color-text-primary);border:1px solid var(--color-border-primary);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,0.18);padding:10px 12px;font-size:12px;z-index:5;}
+.jpop[hidden]{display:none;}
+.jp-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px;}
+.jp-x{border:none;background:none;font-size:16px;padding:0 4px;color:var(--color-text-secondary);}
+.jp-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px;font-variant-numeric:tabular-nums;}
+.jp-cols{color:var(--color-text-secondary);font-size:11px;margin-bottom:4px;}
+.jp-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer;}
+.jp-row.on{background:var(--color-background-secondary);}
+.jp-len{font-family:var(--font-mono);flex:1;}
+.jp-p{font-weight:600;font-variant-numeric:tabular-nums;}
+.jp-other{cursor:default;color:var(--color-text-secondary);}
+.jp-best{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--color-background-success);color:var(--color-text-success);}
+.jp-note{color:var(--color-text-secondary);font-size:11px;line-height:1.6;margin-top:8px;}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);}
+  .side{position:static;max-height:none;overflow:visible;}
+  .app .canvas-outer{height:min(85vw,560px);min-height:320px;}
+}
 </style>
 
-<div class="container">
-<div class="section">
-  <div class="label">1. 鎖を入力（5'→3'）</div>
-  <div id="strands-list"></div>
-  <button class="btn-add" onclick="addStrand()">+ 鎖を追加</button>
-</div>
-<div class="section">
-  <div class="label">2. アニーリング領域を自動検出</div>
-  <div class="row">
-    <button class="btn-add" onclick="autoDetect()">★ 自動検出</button>
-    <span style="font-size:12px;color:var(--color-text-secondary)">最小</span>
-    <input type="number" id="min-len" value="10" min="2" max="60" style="width:52px;font-size:12px">
-    <span style="font-size:12px;color:var(--color-text-secondary)">bp以上</span>
-    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">最小ループ</span>
-    <input type="number" id="min-loop" value="3" min="0" max="60" style="width:52px;font-size:12px">
-    <span style="font-size:12px;color:var(--color-text-secondary)">nt</span>
-  </div>
-  <div id="candidates-list" class="candidates"><div class="tips">「自動検出」を押してください。</div></div>
-  <div class="tm-note">Tm は簡易推定値です。</div>
-</div>
-<div class="section">
-  <div class="label">3. 描画</div>
-  <div class="row">
-    <select id="shape-select" style="font-size:13px">
-      <option value="auto">自動推定</option>
+<div class="app">
+<aside class="side">
+  <section class="panel">
+    <div class="panel-h">1. 鎖（5′→3′）</div>
+    <div id="strands-list"></div>
+    <button class="btn-add" onclick="addStrand()">+ 鎖を追加</button>
+  </section>
+  <section class="panel">
+    <div class="panel-h">2. 設計する対合 <span class="panel-sub">チェックした対合が「設計構造」になります</span></div>
+    <div class="row small-row">
+      <span>最小</span><input type="number" id="min-len" value="10" min="2" max="60" style="width:52px" onchange="scheduleDetect()"><span>bp</span>
+      <span style="margin-left:6px">ヘアピン最小ループ</span><input type="number" id="min-loop" value="3" min="0" max="60" style="width:52px" onchange="scheduleDetect()"><span>nt</span>
+    </div>
+    <div id="candidates-list" class="candidates"></div>
+    <div class="tm-note">候補の Tm は簡易式（Wallace/GC）。正確な値は右の「アーム」タブ（最近接塩基対法）を参照。</div>
+  </section>
+  <section class="panel">
+    <div class="panel-h">3. 条件</div>
+    <div class="cond-grid">
+      <label>Na⁺<span><input type="number" id="an-na" value="50" min="0" step="10" onchange="schedulePredict()"> mM</span></label>
+      <label>Mg²⁺<span><input type="number" id="an-mg" value="0" min="0" step="1" onchange="schedulePredict()"> mM</span></label>
+      <label>評価温度<span><input type="number" id="an-temp" value="25" min="0" max="95" onchange="schedulePredict()"> °C</span></label>
+      <label>考慮する最小ヘリックス<span><input type="number" id="an-minbp" value="4" min="3" max="12" onchange="schedulePredict()"> bp</span></label>
+    </div>
+    <div class="tips" style="margin-top:6px">鎖の濃度は 1. の各鎖の µM 欄で設定します。配列・対合・条件を変えると、図と予測は自動で更新されます。</div>
+  </section>
+</aside>
+<main class="main">
+  <div id="verdict-bar" class="verdict-bar vb-idle" onclick="showTab('checks')">配列を入力してください。</div>
+  <div class="toolbar">
+    <select id="shape-select" onchange="draw()" title="図の形">
+      <option value="auto">形：自動推定</option>
       <option value="dsDNA">dsDNA</option>
       <option value="flap">Flap</option>
       <option value="hj">Holliday Junction</option>
@@ -136,35 +208,33 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
       <option value="dsFork">dsFork</option>
       <option value="hairpin">Hairpin</option>
     </select>
-    <button id="draw-btn" onclick="draw()">描画</button>
-    <label style="font-size:12px;color:var(--color-text-secondary);display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="show-index" checked onchange="if(lastShape)renderScene();">10nt index</label>
-    <label style="font-size:12px;color:var(--color-text-secondary);display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="show-overlay" checked onchange="if(lastShape)renderScene();">予測を重ねる</label>
-    <button class="btn-small" onclick="centerView()">中央に合わせる</button>
-    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:4px">ズーム</span>
-    <input type="range" id="zoom-slider" min="30" max="200" value="100" step="5" style="width:80px" oninput="setZoom(+this.value)">
-    <span id="zoom-label" style="font-size:12px;min-width:34px">100%</span>
+    <label class="tb-check"><input type="checkbox" id="show-overlay" checked onchange="if(lastShape)renderScene();">予測を重ねる</label>
+    <label class="tb-check"><input type="checkbox" id="show-index" checked onchange="if(lastShape)renderScene();">10 nt 目盛り</label>
+    <span class="tb-sep"></span>
+    <span class="tb-label">ズーム</span>
+    <input type="range" id="zoom-slider" min="30" max="200" value="100" step="5" style="width:90px" oninput="setZoom(+this.value)">
+    <span id="zoom-label" class="tb-label" style="min-width:34px">100%</span>
     <button class="btn-small" onclick="setZoom(100);centerView()">リセット</button>
-    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">回転</span>
-    <button class="btn-small" onclick="rotateView(-90)">↺ 90°</button>
-    <button class="btn-small" onclick="rotateView(90)">↻ 90°</button>
+    <button class="btn-small" onclick="centerView()">中央</button>
+    <span class="tb-sep"></span>
+    <button class="btn-small" onclick="rotateView(-90)" title="左に 90° 回転">↺</button>
+    <button class="btn-small" onclick="rotateView(90)" title="右に 90° 回転">↻</button>
     <button class="btn-small" onclick="resetRotation()">0°</button>
   </div>
-  <div class="canvas-caption">表示枠</div>
-  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas></div>
-  <div class="tips" id="fig-legend" style="margin-top:4px">図の見方：文字＝塩基（淡い文字は対合しない部分）、色付きの帯＝各鎖（5′→3′ に連続）。4. の予測を実行すると、アームの形成率バッジ（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満のアームは塩基対の線も同じ色）、⇄＝動きうる分岐点、赤破線＝競合ペアリングが重なります。</div>
-  <div id="check-result" class="tips">配列を入力して「描画」を押してください。</div>
-<div class="section">
-  <div class="label">4. アニーリング予測（熱力学平衡モデル）</div>
-  <div class="row">
-    <span style="font-size:12px;color:var(--color-text-secondary)">Na⁺</span><input type="number" id="an-na" value="50" min="0" step="10" style="width:60px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">mM</span>
-    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:6px">Mg²⁺</span><input type="number" id="an-mg" value="0" min="0" step="1" style="width:52px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">mM</span>
-    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:6px">評価温度</span><input type="number" id="an-temp" value="25" min="0" max="95" style="width:52px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">°C</span>
-    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:6px">考慮する最小ヘリックス</span><input type="number" id="an-minbp" value="4" min="3" max="12" style="width:46px;font-size:12px"><span style="font-size:12px;color:var(--color-text-secondary)">bp</span>
-    <button class="btn-add" onclick="anRun()" style="margin-left:8px">▶ アニーリングを予測</button>
+  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas><div id="jpop" class="jpop" hidden></div></div>
+  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点（クリックで位置を切り替え）、赤破線＝競合ペアリング。</div>
+  <div class="tabs" role="tablist">
+    <button class="tab" data-tab="checks" onclick="showTab('checks')">設計チェック</button>
+    <button class="tab" data-tab="arms" onclick="showTab('arms')">アーム</button>
+    <button class="tab" data-tab="curves" onclick="showTab('curves')">冷却曲線</button>
+    <button class="tab" data-tab="cx" onclick="showTab('cx')">複合体</button>
+    <button class="tab" data-tab="model" onclick="showTab('model')">モデル・文献</button>
   </div>
-  <div class="tips" style="margin-top:0">鎖濃度は 1. の各鎖の µM 欄で設定。2. で Apply した領域を「設計構造」として、それが実際にどれだけ形成されるか・何と競合するかを評価します（Apply が無ければ最安定構造を予測）。</div>
-  <div id="an-result"></div>
-  <details class="an-model"><summary>モデルと限界・参考文献</summary>
+  <div class="tab-panel" id="tab-checks"></div>
+  <div class="tab-panel" id="tab-arms"></div>
+  <div class="tab-panel" id="tab-curves"></div>
+  <div class="tab-panel" id="tab-cx"></div>
+  <div class="tab-panel" id="tab-model"><div class="an-model">
   <div>・95 °C→0 °C の各温度で熱平衡を仮定（ゆっくり冷却した場合の近似）。速い冷却・高濃度での速度論的トラップは扱いません。<br>
   ・全鎖の全組合せ（各鎖1コピー、ホモ二量体は別途）について、逆平行ヘリックス（WC 対＋孤立した単一ミスマッチ可）を探索し、両立するヘリックスの組合せ（構造）を列挙して分配関数を計算 → 質量作用則で各複合体濃度を解いています（NUPACK と同じ考え方の簡易版）。<br>
   ・各ヘリックスは2状態（形成/非形成）近似。ただし分岐点付近で重なり合うヘリックスは数 nt 短くした候補も加え、分岐点のずれ・フラップ平衡化を表現しています。<br>・分子間ヘリックスには開始項。同じ複合体内で環を閉じるヘリックスには、2本鎖間なら内部ループ/バルジ（SantaLucia &amp; Hicks 2004）、3本以上なら多分岐ループ（ViennaRNA dna_mathews2004.par: ΔG37 = 3.0 + 0.2×分岐数 + 0.2×不対塩基数, ΔH = 9.0 kcal/mol）の罰則を課します（環上の不対塩基数は近似）。<br>・ダングリングエンド・コアキシャルスタッキング（ニック/分岐点での積み重なりによる安定化）・シュードノット・G-quadruplex 等は未考慮。そのため HJ などは実際より不安定側に、分岐点付近の弱い対合は過大評価される場合があります。<br>
@@ -178,8 +248,10 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
   多分岐ループのパラメータ: ViennaRNA Package の misc/dna_mathews2004.par（RNAstructure 由来の DNA パラメータ）。Lorenz R et al. (2011) Algorithms Mol Biol 6:26. doi:10.1186/1748-7188-6-26<br>
   Seeman NC. (1982) J Theor Biol 99:237–247（immobile junction の設計原理）<br>
   Dirks RM, Bois JS, Schaeffer JM, Winfree E, Pierce NA. (2007) SIAM Rev 49:65–88（多鎖系の分配関数と平衡濃度の考え方）</div>
-  </details>
-</div>
+  </div></div>
+  <div id="an-result" hidden></div>
+  <div id="check-result" hidden></div>
+</main>
 </div>
 
 <script>
@@ -378,10 +450,10 @@ function resetDetectionUI(msg){
   var cv=document.getElementById('cv');if(cv.getContext){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);}
 }
 function onSeqChange(i){
-  updateBadge(i);resetDetectionUI('配列を変更しました。再度「自動検出」を押してください。');
+  updateBadge(i);if(typeof AN!=='undefined')AN.last=null;scheduleDetect();
 }
-function markStale(){var b=document.getElementById('draw-btn');b.textContent='描画';b.className='stale';}
-function markDrawn(){var b=document.getElementById('draw-btn');b.textContent='✓ 描画済み';b.className='drawn';}
+function markStale(){var b=document.getElementById('draw-btn');if(b){b.textContent='描画';b.className='stale';}}
+function markDrawn(){var b=document.getElementById('draw-btn');if(b){b.textContent='✓ 描画済み';b.className='drawn';}}
 
 function autoDetect(){
   var minLen=parseInt(document.getElementById('min-len').value)||10;
@@ -447,39 +519,93 @@ function autoDetect(){
   if(!found)cl.innerHTML='<div class="tips">No complementary regions found.</div>';
   markStale();
 }
-function applyC(did){
+// ---- candidates as checkboxes + automatic update (v71) ----
+var AUTO={detT:null,predT:null,off:{}};
+function candBoxes(){
+  document.querySelectorAll('#candidates-list .cand-item').forEach(function(d){
+    var b=d.querySelector('.cand-apply');if(b)b.remove();
+    if(!d.querySelector('input[type=checkbox]')){
+      var cb=document.createElement('input');cb.type='checkbox';cb.title='設計構造に含める';
+      cb.onchange=function(){toggleC(d.id,cb.checked);};
+      d.insertBefore(cb,d.firstChild);
+    }
+  });
+}
+function toggleC(did,on){
+  var el=document.getElementById(did);if(el){if(on)delete AUTO.off[el.dataset.key];else AUTO.off[el.dataset.key]=1;}
+  if(on)applyC(did);else unapplyC(did);schedulePredict();
+}
+function defaultSelect(){
+  var items=[].slice.call(document.querySelectorAll('#candidates-list .cand-item'));
+  var act=strands.filter(function(s){return s.seq;});
+  var pool=items.filter(function(d){return act.length===1?d.dataset.self==='1':d.dataset.self!=='1';});
+  pool.sort(function(x,y){return (+y.dataset.t1-+y.dataset.f1)-(+x.dataset.t1-+x.dataset.f1);});
+  var used=[];
+  pairs.forEach(function(p){used.push([p.s1,p.from1,p.to1],[p.s2,p.from2,p.to2]);});
+  if(act.length===1&&pairs.length)return;
+  // small overlaps (≤4 nt) at a branch point are allowed: the design check flags them as a mobile junction
+  function hit(sid,f,t){return used.some(function(u){return u[0]===sid&&Math.min(u[2],t)-Math.max(u[1],f)>4;});}
+  pool.forEach(function(d){
+    if(AUTO.off[d.dataset.key]||appliedKeys[d.dataset.key])return;
+    var a=[d.dataset.s1,+d.dataset.f1,+d.dataset.t1],b=[d.dataset.s2,+d.dataset.f2,+d.dataset.t2];
+    if(hit(a[0],a[1],a[2])||hit(b[0],b[1],b[2]))return;
+    used.push(a,b);applyC(d.id,true);
+    if(act.length===1)used=[[null,0,0]];
+  });
+}
+function runDetect(){
+  AUTO.detT=null;
+  var keep=Object.keys(appliedKeys);
+  autoDetect();candBoxes();
+  var n=0;
+  keep.forEach(function(k){var d=document.querySelector('#candidates-list .cand-item[data-key="'+k+'"]');if(d){applyC(d.id,true);n++;}});
+  defaultSelect();
+  if(!document.querySelector('#candidates-list .cand-item'))document.getElementById('candidates-list').innerHTML='<div class="tips">相補な領域が見つかりません（最小 bp を下げると短い対合も候補になります）。</div>';
+  draw();schedulePredict(0);
+}
+function scheduleDetect(){clearTimeout(AUTO.detT);AUTO.detT=setTimeout(runDetect,350);}
+function schedulePredict(ms){
+  clearTimeout(AUTO.predT);
+  var vb=document.getElementById('verdict-bar');if(vb)vb.classList.add('vb-busy');
+  AUTO.predT=setTimeout(function(){
+    try{anRunCore();}catch(e){console.error(e);if(vb){vb.className='verdict-bar vb-bad';vb.textContent='予測でエラー: '+(e.message||e);}}
+  },ms==null?300:ms);
+}
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.tab===name);});
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.hidden=(p.id!=='tab-'+name);});
+  try{localStorage.setItem('dna-anneal-tab',name);}catch(e){}
+}
+function applyC(did,silent){
   var el=document.getElementById(did);if(!el)return;
   var key=el.dataset.key;if(appliedKeys[key])return;
   appliedKeys[key]=true;
   pairs.push({s1:el.dataset.s1,from1:+el.dataset.f1,to1:+el.dataset.t1,
               s2:el.dataset.s2,from2:+el.dataset.f2,to2:+el.dataset.t2,antiparallel:true,key:key,did:did,tm:(el.dataset.tm?+el.dataset.tm:null),self:(el.dataset.self==='1'),loopLen:(el.dataset.loop?+el.dataset.loop:null)});
   el.classList.add('applied');
-  var b=el.querySelector('.cand-apply');
-  if(b)b.outerHTML='<span style="font-size:11px;color:var(--color-text-success)">OK</span>'
-    +'<button class="cand-unapply" onclick="unapplyC(\''+did+'\')">解除</button>';
-  draw();
+  var cb=el.querySelector('input[type=checkbox]');if(cb)cb.checked=true;
+  if(!silent)draw();
 }
 function unapplyC(did){
   var el=document.getElementById(did);if(!el)return;
   var key=el.dataset.key;delete appliedKeys[key];
   pairs=pairs.filter(function(p){return p.key!==key;});
   el.classList.remove('applied');
-  var ub=el.querySelector('.cand-unapply');if(ub)ub.outerHTML='<button class="cand-apply" onclick="applyC(\''+did+'\')">Apply</button>';
-  var ss=el.querySelector('span[style*="success"]');if(ss)ss.remove();
+  var cb=el.querySelector('input[type=checkbox]');if(cb)cb.checked=false;
   draw();
 }
 function renderStrands(){
   var el=document.getElementById('strands-list');el.innerHTML='';
   strands.forEach(function(s,i){
-    var d=document.createElement('div');d.className='row';
-    d.innerHTML='<span style="font-size:13px;font-weight:500;min-width:20px;color:'+SC[i%6]+'">'+String.fromCharCode(65+i)+'</span>'
-      +'<input type="text" value="'+s.name+'" style="width:90px;font-size:13px" onchange="strands['+i+'].name=this.value">'
-      +'<div class="seq-wrap"><input type="text" value="'+s.seq+'" placeholder="5to3" class="seq-input" id="seq-'+i+'"'
-      +' oninput="strands['+i+'].seq=this.value.toUpperCase().replace(/[^ATGCU]/g,\'\');this.value=strands['+i+'].seq;onSeqChange('+i+')">'
-      +'<button class="seq-clear" onclick="clearSeq('+i+');return false;" onmousedown="event.preventDefault()">×</button></div>'
+    var d=document.createElement('div');d.className='strand';
+    d.innerHTML='<span class="s-letter" style="color:'+SC[i%6]+'">'+String.fromCharCode(65+i)+'</span>'
+      +'<input type="text" class="s-name" value="'+String(s.name).replace(/"/g,'&quot;')+'" onchange="strands['+i+'].name=this.value;draw();schedulePredict()">'
       +'<span class="nt-badge" id="badge-'+i+'">'+s.seq.length+' nt</span>'
-      +'<input type="number" class="conc-input" min="0" step="0.1" value="'+(s.conc!=null?s.conc:1)+'" title="濃度 (µM)" onchange="strands['+i+'].conc=parseFloat(this.value)"><span style="font-size:11px;color:var(--color-text-secondary)">µM</span>'
-      +'<button class="btn-small" onclick="removeStrand('+i+')">Del</button>';
+      +'<span class="s-conc"><input type="number" class="conc-input" min="0" step="0.1" value="'+(s.conc!=null?s.conc:1)+'" title="濃度 (µM)" onchange="strands['+i+'].conc=parseFloat(this.value);schedulePredict()">µM</span>'
+      +'<button class="btn-small" onclick="removeStrand('+i+')" title="この鎖を削除">削除</button>'
+      +'<div class="seq-wrap"><input type="text" value="'+s.seq+'" placeholder="配列（5′→3′）" class="seq-input" id="seq-'+i+'" spellcheck="false" autocomplete="off"'
+      +' oninput="strands['+i+'].seq=this.value.toUpperCase().replace(/[^ATGCU]/g,\'\');this.value=strands['+i+'].seq;onSeqChange('+i+')">'
+      +'<button class="seq-clear" onclick="clearSeq('+i+');return false;" onmousedown="event.preventDefault()">×</button></div>';
     el.appendChild(d);
   });
 }
@@ -550,7 +676,7 @@ function drawHairpin(ctx,OW,OH){
 function removeStrand(i){
   strands.splice(i,1);
   renderStrands();
-  resetDetectionUI('鎖を変更しました。再度「自動検出」を押してください。');
+  if(typeof AN!=='undefined')AN.last=null;scheduleDetect();
 }
 function getS(id){for(var i=0;i<strands.length;i++)if(strands[i].id===id)return strands[i];return null;}
 function getSI(id){for(var i=0;i<strands.length;i++)if(strands[i].id===id)return i;return 0;}
@@ -1011,6 +1137,61 @@ function renderScene(){
   FIG.lastRec=rec;
   blit();
 }
+function figDraw(){
+  var L=(typeof AN!=='undefined')?AN.last:null;
+  var st=(L&&L.states&&L.states.length&&FIG.stateIdx!=null)?L.states[FIG.stateIdx]:null;
+  if(!st){draw();return;}
+  var saved=pairs;
+  pairs=st.hs.map(function(hi,k){var h=L.H[hi];return{s1:L.act[h.a].id,from1:h.i1,to1:h.i2,s2:L.act[h.b].id,from2:h.j1,to2:h.j2,antiparallel:true,key:'state_'+k,self:h.type==='intra',loopLen:h.type==='intra'?h.loop:null,tm:null};});
+  try{draw();}finally{pairs=saved;}
+}
+function jpopClose(){var p=document.getElementById('jpop');if(p)p.hidden=true;}
+function jpopOpen(){
+  var L=AN.last,p=document.getElementById('jpop');if(!p||!L)return;
+  if(!L.states||L.states.length<2){
+    p.innerHTML='<div class="jp-h">分岐点が動く可能性<button class="jp-x" onclick="jpopClose()" aria-label="閉じる">×</button></div><div class="jp-note">この分岐点は 1 nt 以上ずれる可能性があります。各位置の存在比は計算できませんでした（詳しくは「設計チェック」タブ）。</div>';
+    p.hidden=false;return;
+  }
+  var i=FIG.stateIdx,n=L.states.length;
+  var names=L.refH.map(function(hi){var h=L.H[hi];return h.type==='intra'?L.act[h.a].name+'(hp)':L.act[h.a].name.replace('Strand ','S')+'/'+L.act[h.b].name.replace('Strand ','S');});
+  var rows=L.states.map(function(g,k){
+    var lens=g.hs.map(function(hi){return L.H[hi].nwc;}).join(' · ');
+    return '<label class="jp-row'+(k===i?' on':'')+'"><input type="radio" name="jst" '+(k===i?'checked':'')+' onchange="jpopSet('+k+')">'
+      +'<span class="jp-len">'+lens+' bp</span><span class="jp-p">'+(g.p*100).toFixed(0)+'%</span>'+(k===L.stateBest?'<span class="jp-best">最多</span>':'')+'</label>';
+  }).join('');
+  p.innerHTML='<div class="jp-h">分岐点の位置<button class="jp-x" onclick="jpopClose()" aria-label="閉じる">×</button></div>'
+    +'<div class="jp-nav"><button class="btn-small" onclick="jpopSet('+(i-1)+')" '+(i<=0?'disabled':'')+'>◀</button><span>'+(i+1)+' / '+n+'</span><button class="btn-small" onclick="jpopSet('+(i+1)+')" '+(i>=n-1?'disabled':'')+'>▶</button></div>'
+    +'<div class="jp-cols">各アームの長さ（'+names.join(' · ')+'）と存在比</div>'+rows
+    +(L.stateOther>0.005?'<div class="jp-row jp-other"><span class="jp-len">その他（端がほつれた状態など）</span><span class="jp-p">'+(L.stateOther*100).toFixed(0)+'%</span></div>':'')
+    +'<div class="jp-note">図は選んだ位置で描いています（初期表示は最も多い位置）。実際の分子はこれらの位置を行き来します。存在比は '+L.cond.Tc+' °C の平衡で、全アームがそろった状態の中での割合です。</div>';
+  p.hidden=false;
+}
+function jpopSet(k){
+  var L=AN.last;if(!L||!L.states||k<0||k>=L.states.length)return;
+  FIG.stateIdx=k;figDraw();jpopOpen();
+}
+function figClickInit(){
+  var cv=document.getElementById('cv'),down=null;
+  cv.addEventListener('pointerdown',function(e){down={x:e.clientX,y:e.clientY};});
+  cv.addEventListener('click',function(e){
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;
+    var rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+    var hit=(FIG.markers||[]).some(function(m){var q=transformTextPoint(m.x,m.y);return Math.hypot(q.x-x,q.y-y)<=m.r+6;});
+    if(hit)jpopOpen();else jpopClose();
+  });
+  cv.addEventListener('mousemove',function(e){
+    if(dragging)return;
+    var rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+    var hit=(FIG.markers||[]).some(function(m){var q=transformTextPoint(m.x,m.y);return Math.hypot(q.x-x,q.y-y)<=m.r+6;});
+    cv.style.cursor=hit?'pointer':'grab';
+  });
+  document.addEventListener('keydown',function(e){
+    var p=document.getElementById('jpop');if(!p||p.hidden)return;
+    if(e.key==='ArrowLeft'){jpopSet(FIG.stateIdx-1);e.preventDefault();}
+    else if(e.key==='ArrowRight'){jpopSet(FIG.stateIdx+1);e.preventDefault();}
+    else if(e.key==='Escape')jpopClose();
+  });
+}
 function figIndexRec(list){
   var m={};
   list.forEach(function(r){
@@ -1032,14 +1213,16 @@ function figOverlay(rec){
   function pts(ci,from,to){var o=[],m=rec[ci]||{};for(var n=from+1;n<=to;n++)if(m[n])o.push(m[n]);return o;}
   function bbox(P){var b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};P.forEach(function(q){b.x0=Math.min(b.x0,q.x);b.y0=Math.min(b.y0,q.y);b.x1=Math.max(b.x1,q.x);b.y1=Math.max(b.y1,q.y);});return b;}
   var arms=[],comps=[],mob=[];
-  L.refH.forEach(function(hi){
+  var ST_=(L.states&&L.states.length&&FIG.stateIdx!=null)?L.states[FIG.stateIdx]:null;
+  var armList=ST_?ST_.hs:L.refH;
+  armList.forEach(function(hi,k){
     var h=L.H[hi],ca=ciOf(h.a),cb=ciOf(h.b);
     var P=pts(ca,h.i1,h.i2).concat(pts(cb,h.j1,h.j2));
     if(P.length<h.nbp)return;
-    var prs=[];for(var k=0;k<h.nbp;k++){var q1=(rec[ca]||{})[h.i1+k+1],q2=(rec[cb]||{})[h.j2-k];if(q1&&q2)prs.push([q1,q2]);}
-    arms.push({b:bbox(P),p:L.ev.hp[hi]*100,nbp:h.nwc,prs:prs});
+    var prs=[];for(var t=0;t<h.nbp;t++){var q1=(rec[ca]||{})[h.i1+t+1],q2=(rec[cb]||{})[h.j2-t];if(q1&&q2)prs.push([q1,q2]);}
+    arms.push({b:bbox(P),p:(ST_&&L.armAny?L.armAny[k]:L.ev.hp[hi])*100,nbp:h.nwc,prs:prs});
   });
-  var refSet={};L.refH.forEach(function(hi){refSet[hi]=1;});
+  var refSet={};L.refH.forEach(function(hi){refSet[hi]=1;});armList.forEach(function(hi){refSet[hi]=1;});
   L.H.forEach(function(h,hi){
     if(refSet[hi]||L.ev.hp[hi]<0.05)return;
     // a designed arm merely shifted by a few nt (branch-point slip) is shown by the ⇄ marker instead
@@ -1049,7 +1232,9 @@ function figOverlay(rec){
     if(boxes.length)comps.push({boxes:boxes,p:L.ev.hp[hi]*100});
   });
   comps=comps.sort(function(a,b){return b.p-a.p;}).slice(0,5);
-  (L.mobile||[]).forEach(function(m){
+  var mobSrc=L.mobile||[];
+  if(ST_){var keep=AN._mob,kj=AN._jhs;AN._mob=[];anJunctionCheck(ST_.hs.map(function(hi){return L.H[hi];}),L.seqs,L.act);mobSrc=AN._mob;AN._mob=keep;AN._jhs=kj;}
+  mobSrc.forEach(function(m){
     var ci=ciOf(m.X),a=(rec[ci]||{})[m.p],b=(rec[ci]||{})[m.p+1];
     if(a&&b&&!mob.some(function(o){return Math.abs(o.x-(a.x+b.x)/2)<3&&Math.abs(o.y-(a.y+b.y)/2)<3;}))mob.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   });
@@ -1075,6 +1260,7 @@ function figUnder(ctx,rec,ov){
   });
 }
 function figOver(ctx,rec,ov){
+  FIG.markers=[];
   if(!ov)return;
   var all=[];Object.keys(rec).forEach(function(ci){Object.keys(rec[ci]).forEach(function(n){all.push(rec[ci][n]);});});
   var scx=0,scy=0;all.forEach(function(q){scx+=q.x;scy+=q.y;});if(all.length){scx/=all.length;scy/=all.length;}
@@ -1135,6 +1321,7 @@ function figOver(ctx,rec,ov){
     }
     c.mx=mx;c.my=my;
   });
+  FIG.markers=clusters.map(function(c){return{x:c.mx,y:c.my,r:r};});
   clusters.forEach(function(c){
     var m={x:c.mx,y:c.my};
     ctx.save();ctx.fillStyle='#ffffff';ctx.strokeStyle='#C62828';ctx.lineWidth=Math.max(1.6,2*zoom);
@@ -1826,7 +2013,7 @@ function anRunCore(){
   var cond=anGetCond();
   var act=strands.filter(function(s){return anClean(s.seq).length>0;});
   var box=document.getElementById('an-result');
-  if(!act.length){box.innerHTML='<div class="tips">配列を入力してください。</div>';return;}
+  if(!act.length){var vb0=document.getElementById('verdict-bar');vb0.className='verdict-bar vb-idle';vb0.textContent='配列を入力してください。';['checks','arms','curves','cx'].forEach(function(k){document.getElementById('tab-'+k).innerHTML='';});return;}
   var seqs=act.map(function(s){return anClean(s.seq);});
   var tot=act.map(function(s){var c=parseFloat(s.conc);return (c>0?c:1)*1e-6;});
   var N=act.length,idIdx={};act.forEach(function(s,i){idIdx[s.id]=i;});
@@ -1871,7 +2058,7 @@ function anRunCore(){
         if(o<=0||o>4)continue;
         // which end of p (in helix index k) covers the overlap?
         var atStart=(u===0)?(rq[v][1]<=rp[u][1]):(rq[v][2]>=rp[u][2]);
-        for(var tr=o;tr<=o;tr++){
+        for(var tr=o;tr<=o+2;tr++){
           var nh=atStart?anTrim(p,tr,0,seqs,cond):anTrim(p,0,tr,seqs,cond);
           if(!nh)continue;var kk=nh.type+nh.a+'_'+nh.b+'_'+nh.i1+'_'+nh.i2+'_'+nh.j1;
           if(seen[kk])continue;seen[kk]=1;nh.trimOf=base[x];add.push(nh);
@@ -1945,10 +2132,43 @@ function anRunCore(){
     sig:strands.filter(function(s){return s.seq;}).map(function(s){return s.id+':'+anClean(s.seq);}).join('|')};
   AN._mob=[];
 
+  // ---- branch-point states: group the reference complex's structures by where each arm sits ----
+  (function(){
+    AN.last.states=[];AN.last.stateBest=null;AN.last.armAny=null;
+    if(refH.length<2)return;
+    function sameArm(h,r){return h.type===r.type&&h.a===r.a&&h.b===r.b&&Math.abs(h.diag-r.diag)<=4&&Math.max(h.i1,r.i1)<Math.min(h.i2,r.i2);}
+    AN.last.armAny=refH.map(function(ri){var r=H[ri],t=0;H.forEach(function(h,hi){if(sameArm(h,r))t+=ev.hp[hi];});return Math.min(1,t);});
+    var rk=refMemberList.join('-'),ci=cx.findIndex(function(c){return c.key===rk;});
+    if(ci<0)return;
+    var lq=logQs(TK)[ci],groups={},tot=0;
+    cx[ci].structs.forEach(function(st){
+      var w=Math.exp(-(st.dH*1000-TK*st.dS)/(R_CAL*TK)-lq);tot+=w;
+      var sig=[];
+      for(var k=0;k<refH.length;k++){
+        var r=H[refH[k]],f=-1;
+        for(var t=0;t<st.h.length;t++)if(sameArm(H[st.h[t]],r)){f=st.h[t];break;}
+        if(f<0)return;
+        sig.push(f);
+      }
+      var key=sig.join(',');(groups[key]=groups[key]||{hs:sig,w:0}).w+=w;
+    });
+    var all=Object.keys(groups).map(function(k){var g=groups[k];g.p=g.w/tot;g.bp=g.hs.reduce(function(a,hi){return a+H[hi].nwc;},0);return g;});
+    // branch migration keeps the total number of base pairs; states with fewer pairs are frayed ends etc.
+    var maxBp=Math.max.apply(null,all.map(function(g){return g.bp;}));
+    var arr=all.filter(function(g){return g.bp===maxBp&&g.p>=0.005;});
+    AN.last.stateOther=1-arr.reduce(function(a,g){return a+g.p;},0);
+    if(arr.length<2)return;
+    var kv=0;for(var k=0;k<refH.length;k++){if(arr.some(function(g){return g.hs[k]!==arr[0].hs[k];})){kv=k;break;}}
+    arr.sort(function(a,b){var A=H[a.hs[kv]],B=H[b.hs[kv]];return (A.i1-B.i1)||(A.i2-B.i2);});
+    var best=0;arr.forEach(function(g,i){if(g.p>arr[best].p)best=i;});
+    AN.last.states=arr;AN.last.stateBest=best;
+  })();
+  FIG.stateIdx=(AN.last.states.length?AN.last.stateBest:null);
+
   // ===== report =====
-  var out=[];
+  var out=[],P={cond:'',verdict:'',arms:'',checks:'',cx:'',curves:''},VB={};
   var condTxt='Na⁺ '+cond.na+' mM'+(cond.mg?(', Mg²⁺ '+cond.mg+' mM（Na⁺換算 '+cond.naEq.toFixed(0)+' mM）'):'')+', '+cond.Tc+' °C';
-  out.push('<div class="an-cond">条件: '+condTxt+' / 濃度: '+act.map(function(s,i){return anEsc(s.name)+' '+(tot[i]*1e6)+' µM';}).join(', ')+'</div>');
+  P.cond+=('<div class="an-cond">条件: '+condTxt+' / 濃度: '+act.map(function(s,i){return anEsc(s.name)+' '+(tot[i]*1e6)+' µM';}).join(', ')+'</div>');
 
   // verdict
   var warns=[];
@@ -1960,8 +2180,10 @@ function anRunCore(){
     var minArm=Math.min.apply(null,arms);
     var y=designedH.length?fullY:minArm;
     var cls=y>=0.9?'an-good':(y>=0.6?'an-warn':'an-bad');
-    out.push('<div class="an-verdict '+cls+'"><b>'+refLabel+'</b><br>'
-      +(designedH.length?'完全な設計構造（全アーム形成）の収率: <b>'+(fullY*100).toFixed(1)+'%</b>（制限鎖基準, '+cond.Tc+' °C）':'各アームの形成率（最小）: <b>'+(minArm*100).toFixed(1)+'%</b>')
+    VB={cls:cls,label:refLabel,design:!!designedH.length,y:y,cxFrac:(rci>=0?ev.c[rci]/tmin:null),nStr:refMemberList.length};
+    P.verdict+=('<div class="an-verdict '+cls+'"><b>'+refLabel+'</b><br>'
+      +(designedH.length?'完全な設計構造（チェックした全領域がその範囲どおりに対合）の収率: <b>'+(fullY*100).toFixed(1)+'%</b>（制限鎖基準, '+cond.Tc+' °C）':'各アームの形成率（最小）: <b>'+(minArm*100).toFixed(1)+'%</b>')
+      +(rci>=0?'<br>'+refMemberList.length+' 本鎖の複合体としての形成: <b>'+(ev.c[rci]/tmin*100).toFixed(1)+'%</b>':'')
       +'</div>');
     // arms table
     var rows=refH.map(function(hi,k){
@@ -1969,7 +2191,7 @@ function anRunCore(){
       var t50=anT50(Ts,sweep.map(function(r){return r.hp[hi];}));
       return '<tr><td><span class="an-sw" style="background:'+SC[k%6]+'"></span>'+anHName(h,act)+'</td><td>'+h.nwc+(h.nmm?' (+'+h.nmm+' mm)':'')+'</td><td>'+anDG(h,TK).toFixed(1)+'</td><td>'+anTmIso(h,tot).toFixed(1)+'</td><td>'+(t50==null?'—':t50.toFixed(0))+'</td><td><b>'+(p*100).toFixed(1)+'%</b></td></tr>';
     }).join('');
-    out.push('<table class="an-tbl"><tr><th>ヘリックス（アーム）</th><th>bp</th><th>ΔG('+cond.Tc+'°C)<br>kcal/mol</th><th>単独Tm<br>°C</th><th>文脈中<br>T50 °C</th><th>形成率<br>'+cond.Tc+'°C</th></tr>'+rows+'</table>');
+    P.arms+=('<table class="an-tbl"><tr><th>ヘリックス（アーム）</th><th>bp</th><th>ΔG('+cond.Tc+'°C)<br>kcal/mol</th><th>単独Tm<br>°C</th><th>文脈中<br>T50 °C</th><th>形成率<br>'+cond.Tc+'°C</th></tr>'+rows+'</table>');
     refH.forEach(function(hi){
       var h=H[hi],p=ev.hp[hi];
       if(p<0.9)warns.push(['bad',anHName(h,act)+' の形成率が '+(p*100).toFixed(0)+'%。アームが短い/AT リッチ、または競合ペアリングに負けています。']);
@@ -2013,11 +2235,11 @@ function anRunCore(){
   }
   if(truncated)warns.push(['warn','候補ヘリックスが多いため弱いものを省略して計算しました（上位 '+K+' 本）。']);
   if(!warns.length)warns.push(['good','大きな問題は見つかりませんでした（このモデルの範囲で）。']);
-  out.push('<div class="an-h">設計チェック</div><ul class="an-warn-list">'+warns.map(function(w){return '<li class="an-'+w[0]+'">'+(w[0]==='good'?'✓ ':w[0]==='warn'?'⚠ ':'✗ ')+w[1]+'</li>';}).join('')+'</ul>');
+  P.checks+=('<ul class="an-warn-list">'+warns.map(function(w){return '<li class="an-'+w[0]+'">'+(w[0]==='good'?'✓ ':w[0]==='warn'?'⚠ ':'✗ ')+w[1]+'</li>';}).join('')+'</ul>');
 
   // complex table
   var order=cx.map(function(c,ci){return ci;}).sort(function(a,b){return mass[b]-mass[a];}).filter(function(ci){return ev.c[ci]*1e6>=0.001;}).slice(0,10);
-  out.push('<div class="an-h">'+cond.Tc+' °C での複合体分布（平衡）</div><table class="an-tbl"><tr><th>複合体</th><th>濃度 µM</th><th>最安定構造</th></tr>'
+  P.cx+=('<div class="an-h">'+cond.Tc+' °C での複合体分布（平衡）</div><table class="an-tbl"><tr><th>複合体</th><th>濃度 µM</th><th>最安定構造</th></tr>'
     +order.map(function(ci){
       var c=cx[ci],st=ev.mfe[ci],desc;
       if(c.homo)desc=anHName(st.homoH,act);
@@ -2029,18 +2251,42 @@ function anRunCore(){
   if(refH.length){
     var series=refH.map(function(hi,k){return{name:anHPlain(H[hi],act),color:SC[k%6],dash:'',vals:sweep.map(function(r){return r.hp[hi];})};});
     if(designedH.length){var tmin2=Math.min.apply(null,refMemberList.map(function(m){return tot[m];}));series.unshift({name:'完全な設計構造',color:'#222',dash:'',width:3,vals:sweep.map(function(r){return r.full/tmin2;})});}
-    out.push('<div class="an-h">冷却（アニーリング）曲線：各ヘリックスの形成率 vs 温度</div>'+anChart(Ts,series,cond.Tc));
+    P.curves+=('<div class="an-h">冷却（アニーリング）曲線：各ヘリックスの形成率 vs 温度</div>'+anChart(Ts,series,cond.Tc));
   }
   var top=cx.map(function(c,ci){return ci;}).filter(function(ci){return cx[ci].members.length>1||cx[ci].homo;}).sort(function(a,b){
     var ma=Math.max.apply(null,sweep.map(function(r){return r.c[a];})),mb=Math.max.apply(null,sweep.map(function(r){return r.c[b];}));return mb-ma;}).slice(0,6);
   if(top.length){
     var ser2=top.map(function(ci,k){var c=cx[ci],tm=Math.min.apply(null,c.members.map(function(m){return tot[m];}));
       return{name:cxName(c).replace(/&amp;/g,'&'),color:SC[(k+2)%6],dash:k>=3?'5,3':'',vals:sweep.map(function(r){return r.c[ci]*(c.homo?2:1)/tm;})};});
-    out.push('<div class="an-h">複合体の割合 vs 温度（各複合体の構成鎖のうち最少のものを基準）</div>'+anChart(Ts,ser2,cond.Tc));
+    P.curves+=('<div class="an-h">複合体の割合 vs 温度（各複合体の構成鎖のうち最少のものを基準）</div>'+anChart(Ts,ser2,cond.Tc));
   }
-  out.push('<div class="row" style="margin-top:8px"><button onclick="anApplyRef()">予測/設計構造を「3. 描画」に反映</button><span class="tips" style="margin:0">（2. の候補選択はリセットされます）</span></div>');
-  box.innerHTML=out.join('');
-  if(lastShape&&offscreen)renderScene();
+  // ---- verdict bar ----
+  var nBad=warns.filter(function(w){return w[0]==='bad';}).length,nWarn=warns.filter(function(w){return w[0]==='warn';}).length;
+  var sev=nBad?'bad':(nWarn?'warn':'good');
+  if(VB.cls==='an-bad')sev='bad';else if(VB.cls==='an-warn'&&sev==='good')sev='warn';
+  var mobile=(AN.last.mobile||[]).length>0;
+  var main=VB.label==null?'予測できる構造がありません':(VB.design?'設計構造の収率 '+(VB.y*100).toFixed(1)+'%':'最安定構造のアーム形成率（最小）'+(VB.y*100).toFixed(1)+'%');
+  if(VB.design&&mobile){
+    sev='bad';
+    main='分岐点が固定されません'+(VB.cxFrac!=null?'（'+VB.nStr+' 本鎖の複合体は '+(VB.cxFrac*100).toFixed(0)+'% 形成）':'');
+  }
+  var icon={good:'✓',warn:'⚠',bad:'✗'}[sev];
+  var cnt=nBad||nWarn?('問題 '+nBad+' 件・注意 '+nWarn+' 件'):'問題は見つかりませんでした';
+  var vb=document.getElementById('verdict-bar');
+  vb.className='verdict-bar vb-'+sev;
+  vb.innerHTML='<span class="vb-main">'+icon+' '+main+'</span><span class="vb-sub">'+cnt+' · '+condTxt+'</span>'
+    +(!VB.design&&refH.length?'<button class="btn-small vb-act" onclick="event.stopPropagation();anApplyRef()" title="予測された最安定構造を設計構造として選択します">予測構造を設計に採用</button>':'');
+  document.getElementById('tab-checks').innerHTML=P.checks+P.cond;
+  document.getElementById('tab-arms').innerHTML=(P.verdict?P.verdict:'')+(P.arms||'<div class="tips">ヘリックスがありません。</div>')
+    +'<div class="an-h">選択した対合の相補性</div><div id="check-result-view" class="tips"></div>';
+  document.getElementById('tab-curves').innerHTML=P.curves||'<div class="tips">表示できる曲線がありません。</div>';
+  document.getElementById('tab-cx').innerHTML=P.cx;
+  var cr=document.getElementById('check-result'),crv=document.getElementById('check-result-view');if(cr&&crv)crv.innerHTML=cr.innerHTML;
+  var tc=document.querySelector('.tab[data-tab="checks"]');
+  if(tc)tc.innerHTML='設計チェック'+(nBad?'<span class="tab-n">'+nBad+'</span>':'');
+  if(AN.last.states.length)vb.querySelector('.vb-sub').insertAdjacentHTML('beforeend',' · <b>図の ⇄ をクリックすると分岐点の位置を切り替えられます</b>');
+  jpopClose();
+  if(lastShape&&offscreen)figDraw();
 }
 function anT50(Ts,vals){
   for(var k=1;k<Ts.length;k++){if(vals[k-1]<0.5&&vals[k]>=0.5){var f=(0.5-vals[k-1])/(vals[k]-vals[k-1]);return Ts[k-1]+(Ts[k]-Ts[k-1])*f;}}
@@ -2133,17 +2379,20 @@ function anChart(Ts,series,markT){
 
 function anApplyRef(){
   var L=AN.last;if(!L||!L.refH.length)return;
-  autoDetect();
+  autoDetect();candBoxes();
   pairs=L.refH.map(function(hi,k){
     var h=L.H[hi];
-    return{s1:L.act[h.a].id,from1:h.i1,to1:h.i2,s2:L.act[h.b].id,from2:h.j1,to2:h.j2,antiparallel:true,key:'pred_'+k,did:null,
+    return{s1:L.act[h.a].id,from1:h.i1,to1:h.i2,s2:L.act[h.b].id,from2:h.j1,to2:h.j2,antiparallel:true,key:pKey(L.act[h.a].id,h.i1,h.i2,L.act[h.b].id,h.j1,h.j2),did:null,
       tm:Math.round(anTmIso(h,L.tot)*10)/10,self:h.type==='intra',loopLen:h.type==='intra'?h.loop:null};
   });
-  draw();
-  document.getElementById('cv').scrollIntoView({behavior:'smooth',block:'center'});
+  pairs.forEach(function(p){var d=document.querySelector('#candidates-list .cand-item[data-key="'+p.key+'"]');if(d){d.classList.add('applied');var cb=d.querySelector('input[type=checkbox]');if(cb)cb.checked=true;appliedKeys[p.key]=true;}});
+  draw();schedulePredict(0);
 }
 
-renderStrands();initPan();
+renderStrands();initPan();figClickInit();
+(function(){var t='checks';try{t=localStorage.getItem('dna-anneal-tab')||'checks';}catch(e){}if(!document.getElementById('tab-'+t))t='checks';showTab(t);})();
+window.addEventListener('resize',function(){clearTimeout(AUTO.rsT);AUTO.rsT=setTimeout(function(){if(offscreen)blit();},120);});
+setTimeout(runDetect,0);
 var outerEl=document.getElementById('canvas-outer');
 var cvEl=document.getElementById('cv');
 cvEl.width=outerEl.clientWidth;cvEl.height=outerEl.clientHeight;
