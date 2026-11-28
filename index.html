@@ -151,7 +151,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
   </div>
   <div class="canvas-caption">表示枠</div>
   <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas></div>
-  <div class="tips" id="fig-legend" style="margin-top:4px">図の見方：文字＝塩基（淡い文字は対合しない部分）、色付きの帯＝各鎖（5′→3′ に連続）。4. の予測を実行すると、アームの形成率バッジ（緑 ≥90%・橙 60–90%・赤 &lt;60%）、⇄＝動きうる分岐点、赤破線＝競合ペアリングが重なります。</div>
+  <div class="tips" id="fig-legend" style="margin-top:4px">図の見方：文字＝塩基（淡い文字は対合しない部分）、色付きの帯＝各鎖（5′→3′ に連続）。4. の予測を実行すると、アームの形成率バッジ（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満のアームは塩基対の線も同じ色）、⇄＝動きうる分岐点、赤破線＝競合ペアリングが重なります。</div>
   <div id="check-result" class="tips">配列を入力して「描画」を押してください。</div>
 <div class="section">
   <div class="label">4. アニーリング予測（熱力学平衡モデル）</div>
@@ -832,7 +832,7 @@ function draw(){
 
 // ---- primitives ----
 // ---- figure style: base letters + strand-coloured marker line (v70) ----
-var FIG={rec:null,pend:null,lastRec:null};
+var FIG={rec:null,pend:null,lastRec:null,armMode:'hbond'};
 var FADED_C={A:'#EDB9A6',T:'#A9C3DD',G:'#B4C7A3',C:'#D4AFC0'};
 function figFont(){return 'bold '+Math.max(8,Math.round(11*zoom))+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';}
 function figPend(ctx,x,y,ch){var tr=ctx.getTransform();FIG.pend={x:tr.a*x+tr.c*y+tr.e,y:tr.b*x+tr.d*y+tr.f,ch:ch};}
@@ -1036,7 +1036,8 @@ function figOverlay(rec){
     var h=L.H[hi],ca=ciOf(h.a),cb=ciOf(h.b);
     var P=pts(ca,h.i1,h.i2).concat(pts(cb,h.j1,h.j2));
     if(P.length<h.nbp)return;
-    arms.push({b:bbox(P),p:L.ev.hp[hi]*100,nbp:h.nwc});
+    var prs=[];for(var k=0;k<h.nbp;k++){var q1=(rec[ca]||{})[h.i1+k+1],q2=(rec[cb]||{})[h.j2-k];if(q1&&q2)prs.push([q1,q2]);}
+    arms.push({b:bbox(P),p:L.ev.hp[hi]*100,nbp:h.nwc,prs:prs});
   });
   var refSet={};L.refH.forEach(function(hi){refSet[hi]=1;});
   L.H.forEach(function(h,hi){
@@ -1057,7 +1058,7 @@ function figOverlay(rec){
 function figRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function figUnder(ctx,rec,ov){
   var pad=Math.max(6,BH*0.75);
-  if(ov)ov.arms.forEach(function(a){
+  if(ov&&FIG.armMode==='band')ov.arms.forEach(function(a){
     ctx.save();ctx.globalAlpha=a.p>=90?0.07:0.12;ctx.fillStyle=figPcol(a.p);
     figRoundRect(ctx,a.b.x0-pad,a.b.y0-pad,a.b.x1-a.b.x0+2*pad,a.b.y1-a.b.y0+2*pad,Math.max(4,6*zoom));ctx.fill();ctx.restore();
   });
@@ -1095,12 +1096,47 @@ function figOver(ctx,rec,ov){
     var gap=Math.max(16,BH*1.2)+h/2,x,y;
     if(horiz){var dy=bcy-scy,down=Math.abs(dy)>20?dy>0:(bcx-scx)<=0;x=bcx;y=down?b.y1+gap:b.y0-gap;}
     else{var dx=bcx-scx,right=Math.abs(dx)>20?dx>0:(bcy-scy)>0;y=bcy;x=right?b.x1+gap+w/2-h/2:b.x0-gap-w/2+h/2;}
-    ctx.save();ctx.fillStyle=figPcol(a.p);figRoundRect(ctx,x-w/2,y-h/2,w,h,h/2);ctx.fill();ctx.restore();
+    var col=figPcol(a.p);
+    if(FIG.armMode==='hbond'&&a.p<90){
+      ctx.save();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,2*zoom);ctx.lineCap='round';
+      a.prs.forEach(function(pr){var mx=(pr[0].x+pr[1].x)/2,my=(pr[0].y+pr[1].y)/2,dx=(pr[1].x-pr[0].x)*0.2,dy=(pr[1].y-pr[0].y)*0.2;
+        ctx.beginPath();ctx.moveTo(mx-dx,my-dy);ctx.lineTo(mx+dx,my+dy);ctx.stroke();});
+      ctx.restore();
+    }
+    if(FIG.armMode==='bracket'){
+      var bo=Math.max(10,BH*0.9),tk=Math.max(4,5*zoom);
+      ctx.save();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.4,1.6*zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+      if(horiz){var yy=down?b.y1+bo:b.y0-bo,sg=down?-1:1;ctx.moveTo(b.x0,yy+sg*tk);ctx.lineTo(b.x0,yy);ctx.lineTo(b.x1,yy);ctx.lineTo(b.x1,yy+sg*tk);y=down?yy+h/2+3:yy-h/2-3;}
+      else{var xx=right?b.x1+bo:b.x0-bo,sg2=right?-1:1;ctx.moveTo(xx+sg2*tk,b.y0);ctx.lineTo(xx,b.y0);ctx.lineTo(xx,b.y1);ctx.lineTo(xx+sg2*tk,b.y1);x=right?xx+w/2+3:xx-w/2-3;}
+      ctx.stroke();ctx.restore();
+    }
+    ctx.save();ctx.fillStyle=col;figRoundRect(ctx,x-w/2,y-h/2,w,h,h/2);ctx.fill();ctx.restore();
     drawTextFixed(ctx,txt,x,y,{font:font,fillStyle:'#ffffff',textAlign:'center',textBaseline:'middle'});
   });
-  // mobile branch points
+  // mobile branch points: merge nearby ones (e.g. the 4 corners of an HJ core), then move into empty space
+  var r=Math.max(9,11*zoom),clusters=[],lim=ST*9;
   ov.mob.forEach(function(m){
-    var r=Math.max(9,11*zoom);
+    var c=clusters.find(function(c){return Math.hypot(c.x-m.x,c.y-m.y)<lim;});
+    if(c){c.pts.push(m);c.x=c.pts.reduce(function(a,q){return a+q.x;},0)/c.pts.length;c.y=c.pts.reduce(function(a,q){return a+q.y;},0)/c.pts.length;}
+    else clusters.push({x:m.x,y:m.y,pts:[m]});
+  });
+  var clear=r+Math.max(BH*0.9,8);
+  function free(x,y){for(var k=0;k<all.length;k++)if(Math.hypot(all[k].x-x,all[k].y-y)<clear)return false;return true;}
+  clusters.forEach(function(c){
+    var mx=c.x,my=c.y;
+    if(!free(mx,my)){
+      var found=false;
+      for(var rr=ST;rr<=ST*8&&!found;rr+=ST/2)for(var t=0;t<24&&!found;t++){
+        var a=t/24*Math.PI*2,x=c.x+rr*Math.cos(a),y=c.y+rr*Math.sin(a);
+        if(free(x,y)){mx=x;my=y;found=true;}
+      }
+      ctx.save();ctx.strokeStyle='#C62828';ctx.lineWidth=Math.max(1,1.2*zoom);ctx.setLineDash([3,2]);
+      c.pts.forEach(function(q){ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(q.x,q.y);ctx.stroke();});ctx.restore();
+    }
+    c.mx=mx;c.my=my;
+  });
+  clusters.forEach(function(c){
+    var m={x:c.mx,y:c.my};
     ctx.save();ctx.fillStyle='#ffffff';ctx.strokeStyle='#C62828';ctx.lineWidth=Math.max(1.6,2*zoom);
     ctx.beginPath();ctx.arc(m.x,m.y,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
     drawTextFixed(ctx,'⇄',m.x,m.y+0.5,{font:'700 '+Math.round(r*1.2)+'px system-ui,sans-serif',fillStyle:'#C62828',textAlign:'center',textBaseline:'middle'});
