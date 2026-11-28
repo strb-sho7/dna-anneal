@@ -32,7 +32,7 @@ Input and settings are on the left; the verdict, the figure and the results are 
 4. **Verdict bar (top right)**: always shows whether the design works, e.g. "✓ design yield 99.9%" or "✗ 3 problems". Click it to open the design-check tab.
 5. **Figure**: bases are shown as letters, each strand as a continuous coloured band running 5′→3′, and unpaired bases as faint letters. The prediction is overlaid (toggle with "予測を重ねる"):
    - arm formation badges (green ≥90%, orange 60–90%, red <60%; arms below 90% also get their base-pair lines in that colour)
-   - ⇄ on mobile branch points
+   - ⇄ on mobile branch points. Click it to list the positions the branch point can take with their populations, and step through them with ◀ ▶ (or the ← → keys); the figure redraws at the chosen position, starting from the most populated one.
    - red dashed boxes around competing pairings
 6. **Tabs below the figure**:
    - **Design check**: ✗ for problems, ⚠ for warnings, ✓ when nothing is found

@@ -149,6 +149,19 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .tab-panel{padding:10px 2px;}
 .tab-panel[hidden]{display:none;}
 .an-model{margin-top:0;font-size:12px;}
+.jpop{position:absolute;top:10px;right:10px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--color-background-primary);color:var(--color-text-primary);border:1px solid var(--color-border-primary);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,0.18);padding:10px 12px;font-size:12px;z-index:5;}
+.jpop[hidden]{display:none;}
+.jp-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px;}
+.jp-x{border:none;background:none;font-size:16px;padding:0 4px;color:var(--color-text-secondary);}
+.jp-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px;font-variant-numeric:tabular-nums;}
+.jp-cols{color:var(--color-text-secondary);font-size:11px;margin-bottom:4px;}
+.jp-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer;}
+.jp-row.on{background:var(--color-background-secondary);}
+.jp-len{font-family:var(--font-mono);flex:1;}
+.jp-p{font-weight:600;font-variant-numeric:tabular-nums;}
+.jp-other{cursor:default;color:var(--color-text-secondary);}
+.jp-best{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--color-background-success);color:var(--color-text-success);}
+.jp-note{color:var(--color-text-secondary);font-size:11px;line-height:1.6;margin-top:8px;}
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr);}
   .side{position:static;max-height:none;overflow:visible;}
@@ -208,8 +221,8 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
     <button class="btn-small" onclick="rotateView(90)" title="右に 90° 回転">↻</button>
     <button class="btn-small" onclick="resetRotation()">0°</button>
   </div>
-  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas></div>
-  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点、赤破線＝競合ペアリング。</div>
+  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas><div id="jpop" class="jpop" hidden></div></div>
+  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点（クリックで位置を切り替え）、赤破線＝競合ペアリング。</div>
   <div class="tabs" role="tablist">
     <button class="tab" data-tab="checks" onclick="showTab('checks')">設計チェック</button>
     <button class="tab" data-tab="arms" onclick="showTab('arms')">アーム</button>
@@ -1124,6 +1137,61 @@ function renderScene(){
   FIG.lastRec=rec;
   blit();
 }
+function figDraw(){
+  var L=(typeof AN!=='undefined')?AN.last:null;
+  var st=(L&&L.states&&L.states.length&&FIG.stateIdx!=null)?L.states[FIG.stateIdx]:null;
+  if(!st){draw();return;}
+  var saved=pairs;
+  pairs=st.hs.map(function(hi,k){var h=L.H[hi];return{s1:L.act[h.a].id,from1:h.i1,to1:h.i2,s2:L.act[h.b].id,from2:h.j1,to2:h.j2,antiparallel:true,key:'state_'+k,self:h.type==='intra',loopLen:h.type==='intra'?h.loop:null,tm:null};});
+  try{draw();}finally{pairs=saved;}
+}
+function jpopClose(){var p=document.getElementById('jpop');if(p)p.hidden=true;}
+function jpopOpen(){
+  var L=AN.last,p=document.getElementById('jpop');if(!p||!L)return;
+  if(!L.states||L.states.length<2){
+    p.innerHTML='<div class="jp-h">分岐点が動く可能性<button class="jp-x" onclick="jpopClose()" aria-label="閉じる">×</button></div><div class="jp-note">この分岐点は 1 nt 以上ずれる可能性があります。各位置の存在比は計算できませんでした（詳しくは「設計チェック」タブ）。</div>';
+    p.hidden=false;return;
+  }
+  var i=FIG.stateIdx,n=L.states.length;
+  var names=L.refH.map(function(hi){var h=L.H[hi];return h.type==='intra'?L.act[h.a].name+'(hp)':L.act[h.a].name.replace('Strand ','S')+'/'+L.act[h.b].name.replace('Strand ','S');});
+  var rows=L.states.map(function(g,k){
+    var lens=g.hs.map(function(hi){return L.H[hi].nwc;}).join(' · ');
+    return '<label class="jp-row'+(k===i?' on':'')+'"><input type="radio" name="jst" '+(k===i?'checked':'')+' onchange="jpopSet('+k+')">'
+      +'<span class="jp-len">'+lens+' bp</span><span class="jp-p">'+(g.p*100).toFixed(0)+'%</span>'+(k===L.stateBest?'<span class="jp-best">最多</span>':'')+'</label>';
+  }).join('');
+  p.innerHTML='<div class="jp-h">分岐点の位置<button class="jp-x" onclick="jpopClose()" aria-label="閉じる">×</button></div>'
+    +'<div class="jp-nav"><button class="btn-small" onclick="jpopSet('+(i-1)+')" '+(i<=0?'disabled':'')+'>◀</button><span>'+(i+1)+' / '+n+'</span><button class="btn-small" onclick="jpopSet('+(i+1)+')" '+(i>=n-1?'disabled':'')+'>▶</button></div>'
+    +'<div class="jp-cols">各アームの長さ（'+names.join(' · ')+'）と存在比</div>'+rows
+    +(L.stateOther>0.005?'<div class="jp-row jp-other"><span class="jp-len">その他（端がほつれた状態など）</span><span class="jp-p">'+(L.stateOther*100).toFixed(0)+'%</span></div>':'')
+    +'<div class="jp-note">図は選んだ位置で描いています（初期表示は最も多い位置）。実際の分子はこれらの位置を行き来します。存在比は '+L.cond.Tc+' °C の平衡で、全アームがそろった状態の中での割合です。</div>';
+  p.hidden=false;
+}
+function jpopSet(k){
+  var L=AN.last;if(!L||!L.states||k<0||k>=L.states.length)return;
+  FIG.stateIdx=k;figDraw();jpopOpen();
+}
+function figClickInit(){
+  var cv=document.getElementById('cv'),down=null;
+  cv.addEventListener('pointerdown',function(e){down={x:e.clientX,y:e.clientY};});
+  cv.addEventListener('click',function(e){
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;
+    var rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+    var hit=(FIG.markers||[]).some(function(m){var q=transformTextPoint(m.x,m.y);return Math.hypot(q.x-x,q.y-y)<=m.r+6;});
+    if(hit)jpopOpen();else jpopClose();
+  });
+  cv.addEventListener('mousemove',function(e){
+    if(dragging)return;
+    var rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+    var hit=(FIG.markers||[]).some(function(m){var q=transformTextPoint(m.x,m.y);return Math.hypot(q.x-x,q.y-y)<=m.r+6;});
+    cv.style.cursor=hit?'pointer':'grab';
+  });
+  document.addEventListener('keydown',function(e){
+    var p=document.getElementById('jpop');if(!p||p.hidden)return;
+    if(e.key==='ArrowLeft'){jpopSet(FIG.stateIdx-1);e.preventDefault();}
+    else if(e.key==='ArrowRight'){jpopSet(FIG.stateIdx+1);e.preventDefault();}
+    else if(e.key==='Escape')jpopClose();
+  });
+}
 function figIndexRec(list){
   var m={};
   list.forEach(function(r){
@@ -1145,14 +1213,16 @@ function figOverlay(rec){
   function pts(ci,from,to){var o=[],m=rec[ci]||{};for(var n=from+1;n<=to;n++)if(m[n])o.push(m[n]);return o;}
   function bbox(P){var b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};P.forEach(function(q){b.x0=Math.min(b.x0,q.x);b.y0=Math.min(b.y0,q.y);b.x1=Math.max(b.x1,q.x);b.y1=Math.max(b.y1,q.y);});return b;}
   var arms=[],comps=[],mob=[];
-  L.refH.forEach(function(hi){
+  var ST_=(L.states&&L.states.length&&FIG.stateIdx!=null)?L.states[FIG.stateIdx]:null;
+  var armList=ST_?ST_.hs:L.refH;
+  armList.forEach(function(hi,k){
     var h=L.H[hi],ca=ciOf(h.a),cb=ciOf(h.b);
     var P=pts(ca,h.i1,h.i2).concat(pts(cb,h.j1,h.j2));
     if(P.length<h.nbp)return;
-    var prs=[];for(var k=0;k<h.nbp;k++){var q1=(rec[ca]||{})[h.i1+k+1],q2=(rec[cb]||{})[h.j2-k];if(q1&&q2)prs.push([q1,q2]);}
-    arms.push({b:bbox(P),p:L.ev.hp[hi]*100,nbp:h.nwc,prs:prs});
+    var prs=[];for(var t=0;t<h.nbp;t++){var q1=(rec[ca]||{})[h.i1+t+1],q2=(rec[cb]||{})[h.j2-t];if(q1&&q2)prs.push([q1,q2]);}
+    arms.push({b:bbox(P),p:(ST_&&L.armAny?L.armAny[k]:L.ev.hp[hi])*100,nbp:h.nwc,prs:prs});
   });
-  var refSet={};L.refH.forEach(function(hi){refSet[hi]=1;});
+  var refSet={};L.refH.forEach(function(hi){refSet[hi]=1;});armList.forEach(function(hi){refSet[hi]=1;});
   L.H.forEach(function(h,hi){
     if(refSet[hi]||L.ev.hp[hi]<0.05)return;
     // a designed arm merely shifted by a few nt (branch-point slip) is shown by the ⇄ marker instead
@@ -1162,7 +1232,9 @@ function figOverlay(rec){
     if(boxes.length)comps.push({boxes:boxes,p:L.ev.hp[hi]*100});
   });
   comps=comps.sort(function(a,b){return b.p-a.p;}).slice(0,5);
-  (L.mobile||[]).forEach(function(m){
+  var mobSrc=L.mobile||[];
+  if(ST_){var keep=AN._mob,kj=AN._jhs;AN._mob=[];anJunctionCheck(ST_.hs.map(function(hi){return L.H[hi];}),L.seqs,L.act);mobSrc=AN._mob;AN._mob=keep;AN._jhs=kj;}
+  mobSrc.forEach(function(m){
     var ci=ciOf(m.X),a=(rec[ci]||{})[m.p],b=(rec[ci]||{})[m.p+1];
     if(a&&b&&!mob.some(function(o){return Math.abs(o.x-(a.x+b.x)/2)<3&&Math.abs(o.y-(a.y+b.y)/2)<3;}))mob.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   });
@@ -1188,6 +1260,7 @@ function figUnder(ctx,rec,ov){
   });
 }
 function figOver(ctx,rec,ov){
+  FIG.markers=[];
   if(!ov)return;
   var all=[];Object.keys(rec).forEach(function(ci){Object.keys(rec[ci]).forEach(function(n){all.push(rec[ci][n]);});});
   var scx=0,scy=0;all.forEach(function(q){scx+=q.x;scy+=q.y;});if(all.length){scx/=all.length;scy/=all.length;}
@@ -1248,6 +1321,7 @@ function figOver(ctx,rec,ov){
     }
     c.mx=mx;c.my=my;
   });
+  FIG.markers=clusters.map(function(c){return{x:c.mx,y:c.my,r:r};});
   clusters.forEach(function(c){
     var m={x:c.mx,y:c.my};
     ctx.save();ctx.fillStyle='#ffffff';ctx.strokeStyle='#C62828';ctx.lineWidth=Math.max(1.6,2*zoom);
@@ -1984,7 +2058,7 @@ function anRunCore(){
         if(o<=0||o>4)continue;
         // which end of p (in helix index k) covers the overlap?
         var atStart=(u===0)?(rq[v][1]<=rp[u][1]):(rq[v][2]>=rp[u][2]);
-        for(var tr=o;tr<=o;tr++){
+        for(var tr=o;tr<=o+2;tr++){
           var nh=atStart?anTrim(p,tr,0,seqs,cond):anTrim(p,0,tr,seqs,cond);
           if(!nh)continue;var kk=nh.type+nh.a+'_'+nh.b+'_'+nh.i1+'_'+nh.i2+'_'+nh.j1;
           if(seen[kk])continue;seen[kk]=1;nh.trimOf=base[x];add.push(nh);
@@ -2057,6 +2131,39 @@ function anRunCore(){
   AN.last={act:act,seqs:seqs,H:H,cx:cx,ev:ev,refH:refH,cond:cond,tot:tot,designedH:designedH,mobile:[],
     sig:strands.filter(function(s){return s.seq;}).map(function(s){return s.id+':'+anClean(s.seq);}).join('|')};
   AN._mob=[];
+
+  // ---- branch-point states: group the reference complex's structures by where each arm sits ----
+  (function(){
+    AN.last.states=[];AN.last.stateBest=null;AN.last.armAny=null;
+    if(refH.length<2)return;
+    function sameArm(h,r){return h.type===r.type&&h.a===r.a&&h.b===r.b&&Math.abs(h.diag-r.diag)<=4&&Math.max(h.i1,r.i1)<Math.min(h.i2,r.i2);}
+    AN.last.armAny=refH.map(function(ri){var r=H[ri],t=0;H.forEach(function(h,hi){if(sameArm(h,r))t+=ev.hp[hi];});return Math.min(1,t);});
+    var rk=refMemberList.join('-'),ci=cx.findIndex(function(c){return c.key===rk;});
+    if(ci<0)return;
+    var lq=logQs(TK)[ci],groups={},tot=0;
+    cx[ci].structs.forEach(function(st){
+      var w=Math.exp(-(st.dH*1000-TK*st.dS)/(R_CAL*TK)-lq);tot+=w;
+      var sig=[];
+      for(var k=0;k<refH.length;k++){
+        var r=H[refH[k]],f=-1;
+        for(var t=0;t<st.h.length;t++)if(sameArm(H[st.h[t]],r)){f=st.h[t];break;}
+        if(f<0)return;
+        sig.push(f);
+      }
+      var key=sig.join(',');(groups[key]=groups[key]||{hs:sig,w:0}).w+=w;
+    });
+    var all=Object.keys(groups).map(function(k){var g=groups[k];g.p=g.w/tot;g.bp=g.hs.reduce(function(a,hi){return a+H[hi].nwc;},0);return g;});
+    // branch migration keeps the total number of base pairs; states with fewer pairs are frayed ends etc.
+    var maxBp=Math.max.apply(null,all.map(function(g){return g.bp;}));
+    var arr=all.filter(function(g){return g.bp===maxBp&&g.p>=0.005;});
+    AN.last.stateOther=1-arr.reduce(function(a,g){return a+g.p;},0);
+    if(arr.length<2)return;
+    var kv=0;for(var k=0;k<refH.length;k++){if(arr.some(function(g){return g.hs[k]!==arr[0].hs[k];})){kv=k;break;}}
+    arr.sort(function(a,b){var A=H[a.hs[kv]],B=H[b.hs[kv]];return (A.i1-B.i1)||(A.i2-B.i2);});
+    var best=0;arr.forEach(function(g,i){if(g.p>arr[best].p)best=i;});
+    AN.last.states=arr;AN.last.stateBest=best;
+  })();
+  FIG.stateIdx=(AN.last.states.length?AN.last.stateBest:null);
 
   // ===== report =====
   var out=[],P={cond:'',verdict:'',arms:'',checks:'',cx:'',curves:''},VB={};
@@ -2177,7 +2284,9 @@ function anRunCore(){
   var cr=document.getElementById('check-result'),crv=document.getElementById('check-result-view');if(cr&&crv)crv.innerHTML=cr.innerHTML;
   var tc=document.querySelector('.tab[data-tab="checks"]');
   if(tc)tc.innerHTML='設計チェック'+(nBad?'<span class="tab-n">'+nBad+'</span>':'');
-  if(lastShape&&offscreen)renderScene();
+  if(AN.last.states.length)vb.querySelector('.vb-sub').insertAdjacentHTML('beforeend',' · <b>図の ⇄ をクリックすると分岐点の位置を切り替えられます</b>');
+  jpopClose();
+  if(lastShape&&offscreen)figDraw();
 }
 function anT50(Ts,vals){
   for(var k=1;k<Ts.length;k++){if(vals[k-1]<0.5&&vals[k]>=0.5){var f=(0.5-vals[k-1])/(vals[k]-vals[k-1]);return Ts[k-1]+(Ts[k]-Ts[k-1])*f;}}
@@ -2280,7 +2389,7 @@ function anApplyRef(){
   draw();schedulePredict(0);
 }
 
-renderStrands();initPan();
+renderStrands();initPan();figClickInit();
 (function(){var t='checks';try{t=localStorage.getItem('dna-anneal-tab')||'checks';}catch(e){}if(!document.getElementById('tab-'+t))t='checks';showTab(t);})();
 window.addEventListener('resize',function(){clearTimeout(AUTO.rsT);AUTO.rsT=setTimeout(function(){if(offscreen)blit();},120);});
 setTimeout(runDetect,0);
