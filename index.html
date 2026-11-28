@@ -159,7 +159,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .tab{border:none;border-bottom:2px solid transparent;background:none;border-radius:0;padding:7px 12px;color:var(--color-text-secondary);white-space:nowrap;}
 .tab.on{border-bottom-color:var(--color-text-primary);color:var(--color-text-primary);font-weight:600;}
 .tab .tab-n{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;font-size:11px;background:var(--color-text-danger);color:#fff;}
-.tab-panel{padding:10px 2px;}
+.tab-panel{padding:10px 6px 10px 2px;height:clamp(240px,50vh,520px);overflow:auto;}
 .tab-panel[hidden]{display:none;}
 .an-model{margin-top:0;font-size:12px;}
 .jpop{position:absolute;top:10px;right:10px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--color-background-primary);color:var(--color-text-primary);border:1px solid var(--color-border-primary);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,0.18);padding:10px 12px;font-size:12px;z-index:5;}
@@ -185,6 +185,19 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .tips-grid li{margin:2px 0;}
 .tips-grid sup{font-size:10px;}
 .tips-refs{font-size:11px;color:var(--color-text-secondary);margin:10px 0 0 1.4em;line-height:1.6;}
+/* desktop: page fits the window; the figure takes the free height, tab panels have a fixed height and scroll inside */
+@media (min-width:901px) and (min-height:640px){
+  html,body{height:100%;}
+  body{display:flex;flex-direction:column;overflow:hidden;}
+  .app-header{flex:none;width:100%;}
+  .app{flex:1 1 auto;min-height:0;width:100%;padding:12px 0 12px;align-items:stretch;}
+  .side{position:static;height:100%;max-height:none;overflow:auto;}
+  .main{display:flex;flex-direction:column;min-height:0;height:100%;}
+  .main>*{flex:none;}
+  .app .canvas-outer{flex:1 1 auto;height:auto;min-height:240px;}
+  .tab-panel{height:clamp(150px,26vh,320px);}
+  #fig-legend{font-size:11px;line-height:1.5;}
+}
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr);}
   .side{position:static;max-height:none;overflow:visible;}
@@ -245,7 +258,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
     <label class="tb-check"><input type="checkbox" id="show-index" checked onchange="if(lastShape)renderScene();">10 nt 目盛り</label>
     <span class="tb-sep"></span>
     <span class="tb-label">ズーム</span>
-    <input type="range" id="zoom-slider" min="30" max="200" value="100" step="5" style="width:90px" oninput="setZoom(+this.value)">
+    <input type="range" id="zoom-slider" min="30" max="300" value="100" step="5" style="width:90px" oninput="setZoom(+this.value)" title="図の上でマウスホイールでも拡大縮小できます">
     <span id="zoom-label" class="tb-label" style="min-width:34px">100%</span>
     <button class="btn-small" onclick="setZoom(100);centerView()">リセット</button>
     <button class="btn-small" onclick="centerView()">中央</button>
@@ -255,7 +268,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
     <button class="btn-small" onclick="resetRotation()">0°</button>
   </div>
   <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas><div id="jpop" class="jpop" hidden></div></div>
-  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点（クリックで位置を切り替え）、赤破線＝競合ペアリング。</div>
+  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点（クリックで位置を切り替え）、赤破線＝競合ペアリング。図はドラッグで移動、マウスホイールで拡大縮小できます。</div>
   <div class="tabs" role="tablist">
     <button class="tab" data-tab="checks" onclick="showTab('checks')">設計チェック</button>
     <button class="tab" data-tab="arms" onclick="showTab('arms')">アーム</button>
@@ -363,6 +376,38 @@ function setZoom(pct){
   document.getElementById('zoom-slider').value=pct;
   document.getElementById('zoom-label').textContent=pct+'%';
   if(lastShape)renderScene();
+}
+// wheel / trackpad zoom around the pointer (v76)
+var WZ={acc:0,x:0,y:0,raf:0};
+function wheelZoomInit(){
+  var cv=document.getElementById('cv');
+  cv.addEventListener('wheel',function(e){
+    if(!offscreen)return;
+    e.preventDefault();
+    var rc=cv.getBoundingClientRect();WZ.x=e.clientX-rc.left;WZ.y=e.clientY-rc.top;
+    var d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
+    WZ.acc+=d;
+    if(!WZ.raf)WZ.raf=requestAnimationFrame(wheelZoomApply);
+  },{passive:false});
+}
+function wheelZoomApply(){
+  WZ.raf=0;
+  var f=Math.exp(-WZ.acc*0.0015);WZ.acc=0;
+  var cur=Math.round(zoom*100),next=Math.max(30,Math.min(300,Math.round(cur*f)));
+  if(next===cur)return;
+  // anchor on the base nearest to the pointer so it stays under the pointer
+  var rec=FIG.lastRec||{},best=null,bd=1e18;
+  Object.keys(rec).forEach(function(ci){Object.keys(rec[ci]).forEach(function(nn){var q=transformTextPoint(rec[ci][nn].x,rec[ci][nn].y),d=(q.x-WZ.x)*(q.x-WZ.x)+(q.y-WZ.y)*(q.y-WZ.y);if(d<bd){bd=d;best={ci:ci,n:nn,sx:q.x,sy:q.y};}});});
+  var d0=getRotDims(),fx=(WZ.x-panX)/d0.w,fy=(WZ.y-panY)/d0.h,k=next/cur;
+  setZoom(next);
+  var np=best&&FIG.lastRec&&FIG.lastRec[best.ci]&&FIG.lastRec[best.ci][best.n];
+  if(np){
+    panX=0;panY=0;var q=transformTextPoint(np.x,np.y);
+    panX=Math.round(WZ.x-(WZ.x-best.sx)*k-q.x);panY=Math.round(WZ.y-(WZ.y-best.sy)*k-q.y);
+  }else{
+    var d1=getRotDims();panX=Math.round(WZ.x-fx*d1.w);panY=Math.round(WZ.y-fy*d1.h);
+  }
+  blit();
 }
 function centerView(){
   if(!offscreen)return;
@@ -2586,7 +2631,7 @@ function anApplyRef(){
   draw();schedulePredict(0);
 }
 
-renderStrands();initPan();figClickInit();
+renderStrands();initPan();figClickInit();wheelZoomInit();
 (function(){var t='checks';try{t=localStorage.getItem('dna-anneal-tab')||'checks';}catch(e){}if(!document.getElementById('tab-'+t))t='checks';showTab(t);})();
 window.addEventListener('resize',function(){clearTimeout(AUTO.rsT);AUTO.rsT=setTimeout(function(){if(offscreen)blit();},120);});
 setTimeout(runDetect,0);
