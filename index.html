@@ -2073,9 +2073,10 @@ function anRunCore(){
     var minArm=Math.min.apply(null,arms);
     var y=designedH.length?fullY:minArm;
     var cls=y>=0.9?'an-good':(y>=0.6?'an-warn':'an-bad');
-    VB={cls:cls,label:refLabel,design:!!designedH.length,y:y};
+    VB={cls:cls,label:refLabel,design:!!designedH.length,y:y,cxFrac:(rci>=0?ev.c[rci]/tmin:null),nStr:refMemberList.length};
     P.verdict+=('<div class="an-verdict '+cls+'"><b>'+refLabel+'</b><br>'
-      +(designedH.length?'完全な設計構造（全アーム形成）の収率: <b>'+(fullY*100).toFixed(1)+'%</b>（制限鎖基準, '+cond.Tc+' °C）':'各アームの形成率（最小）: <b>'+(minArm*100).toFixed(1)+'%</b>')
+      +(designedH.length?'完全な設計構造（チェックした全領域がその範囲どおりに対合）の収率: <b>'+(fullY*100).toFixed(1)+'%</b>（制限鎖基準, '+cond.Tc+' °C）':'各アームの形成率（最小）: <b>'+(minArm*100).toFixed(1)+'%</b>')
+      +(rci>=0?'<br>'+refMemberList.length+' 本鎖の複合体としての形成: <b>'+(ev.c[rci]/tmin*100).toFixed(1)+'%</b>':'')
       +'</div>');
     // arms table
     var rows=refH.map(function(hi,k){
@@ -2156,8 +2157,13 @@ function anRunCore(){
   var nBad=warns.filter(function(w){return w[0]==='bad';}).length,nWarn=warns.filter(function(w){return w[0]==='warn';}).length;
   var sev=nBad?'bad':(nWarn?'warn':'good');
   if(VB.cls==='an-bad')sev='bad';else if(VB.cls==='an-warn'&&sev==='good')sev='warn';
-  var icon={good:'✓',warn:'⚠',bad:'✗'}[sev];
+  var mobile=(AN.last.mobile||[]).length>0;
   var main=VB.label==null?'予測できる構造がありません':(VB.design?'設計構造の収率 '+(VB.y*100).toFixed(1)+'%':'最安定構造のアーム形成率（最小）'+(VB.y*100).toFixed(1)+'%');
+  if(VB.design&&mobile){
+    sev='bad';
+    main='分岐点が固定されません'+(VB.cxFrac!=null?'（'+VB.nStr+' 本鎖の複合体は '+(VB.cxFrac*100).toFixed(0)+'% 形成）':'');
+  }
+  var icon={good:'✓',warn:'⚠',bad:'✗'}[sev];
   var cnt=nBad||nWarn?('問題 '+nBad+' 件・注意 '+nWarn+' 件'):'問題は見つかりませんでした';
   var vb=document.getElementById('verdict-bar');
   vb.className='verdict-bar vb-'+sev;
