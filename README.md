@@ -26,7 +26,10 @@ Nothing to install. All calculations run in your browser, and sequences are neve
 
 1. **Enter strands**: give each strand's sequence (5'→3') and its concentration (µM).
 2. **Detect annealing regions**: press "★ 自動検出" (auto-detect), then "Apply" the pairings you intend. The applied set becomes the *designed structure*.
-3. **Draw**: choose a shape (auto, dsDNA, Flap, HJ, …), then zoom or rotate as needed.
+3. **Draw**: choose a shape (auto, dsDNA, Flap, HJ, …), then zoom or rotate as needed. Bases are shown as letters, each strand as a continuous coloured band running 5′→3′, and unpaired bases as faint letters. After a prediction (step 4), three things are overlaid on the figure (toggle with "予測を重ねる"):
+   - arm formation badges (green ≥90%, orange 60–90%, red <60%)
+   - ⇄ on mobile branch points
+   - red dashed boxes around competing pairings
 4. **Predict annealing**: set Na⁺ / Mg²⁺ and the working temperature, then press "▶ アニーリングを予測" (predict). The results are:
    - **Design yield**: the percentage of fully formed designed structure
    - **Per-arm table**: fraction formed, ΔG, isolated Tm, and T50 in context
