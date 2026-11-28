@@ -195,7 +195,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 <div class="app">
 <aside class="side">
   <section class="panel">
-    <div class="panel-h panel-h-row">1. 鎖（5′→3′）<button class="btn-small" onclick="bulkOpen()" title="複数の配列をまとめて入力">まとめて貼り付け</button></div>
+    <div class="panel-h panel-h-row">1. 鎖（5′→3′）<button class="btn-small" onclick="bulkOpen()" title="複数の配列をまとめて入力">一括入力はこちらをクリック</button></div>
     <div id="bulk-box" class="bulk-box" hidden>
       <textarea id="bulk-text" rows="9" spellcheck="false" placeholder="1 行に 1 本ずつ「名前, 配列」または「名前 配列」で入力&#10;例:&#10;Top, GGCGACATTACCTTAAAGCGTAGTTGGGTG&#10;Bottom CACCCAACTACGCTTGTGACTTTGAGCTGA&#10;&#10;名前は省略可。FASTA（&gt;名前 の次の行に配列）や、&#10;表計算からのコピー（名前・配列・濃度 µM の列）も読み取れます。" oninput="bulkPreview()"></textarea>
       <div id="bulk-preview" class="bulk-preview"></div>

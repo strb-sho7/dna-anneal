@@ -26,7 +26,7 @@ Nothing to install. All calculations run in your browser, and sequences are neve
 
 Input and settings are on the left; the verdict, the figure and the results are on the right. The figure and the prediction update automatically whenever a sequence, a pairing or a condition changes, so there are no buttons to press.
 
-1. **Strands**: enter each strand's sequence (5'→3') and its concentration (µM). With "まとめて貼り付け" (bulk paste) you can enter several strands at once, one per line as "name, sequence" or "name sequence" (the name is optional). FASTA and spreadsheet columns (name, sequence, concentration) are recognised too, and pasting several lines into a sequence box opens the same panel.
+1. **Strands**: enter each strand's sequence (5'→3') and its concentration (µM). With "一括入力はこちらをクリック" (bulk input) you can enter several strands at once, one per line as "name, sequence" or "name sequence" (the name is optional). FASTA and spreadsheet columns (name, sequence, concentration) are recognised too, and pasting several lines into a sequence box opens the same panel.
 2. **Pairings to design**: complementary regions are listed as candidates, and a non-overlapping set is checked by default. Adjust the checks so that only the pairings you intend are selected; the checked set becomes the *designed structure*.
 3. **Conditions**: set Na⁺ / Mg²⁺ and the working temperature.
 4. **Verdict bar (top right)**: always shows whether the design works, e.g. "✓ design yield 99.9%" or "✗ 3 problems". Click it to open the design-check tab.
