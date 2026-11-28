@@ -39,6 +39,7 @@ Input and settings are on the left; the verdict, the figure and the results are 
    - **Arms**: fraction formed, ΔG, isolated Tm, T50 in context
    - **Cooling curves**: fraction of each arm and each complex versus temperature
    - **Complexes**: equilibrium concentrations at the working temperature
+   - **Experimental tips**: general guidance on buffers, concentrations, checking stoichiometry and the annealing procedure, with references (also reachable from "条件の決め方" in the conditions panel)
    - **Model & references**
 
 If no pairing is checked, the tool predicts the most stable structure; "予測構造を設計に採用" in the verdict bar selects it as the design.
