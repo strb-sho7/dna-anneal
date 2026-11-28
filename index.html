@@ -186,7 +186,22 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 .tips-grid sup{font-size:10px;}
 .tips-refs{font-size:11px;color:var(--color-text-secondary);margin:10px 0 0 1.4em;line-height:1.6;}
 /* desktop: page fits the window; the figure takes the free height, tab panels have a fixed height and scroll inside */
+.app{grid-template-columns:minmax(320px,440px) minmax(0,1fr);}
+.ltabs{display:flex;gap:2px;border-bottom:1px solid var(--color-border-tertiary);margin-bottom:10px;position:sticky;top:0;z-index:3;background:var(--color-background-primary);}
+.ltab{flex:1;border:none;border-bottom:2px solid transparent;background:none;border-radius:0;padding:8px 6px;font-size:13px;color:var(--color-text-secondary);}
+.ltab.on{border-bottom-color:var(--color-text-primary);color:var(--color-text-primary);font-weight:600;}
+.lpane[hidden]{display:none;}
+.subtabs{margin-top:0;}
+.side .tab-panel{height:auto;overflow:visible;padding:10px 2px;}
+.side .an-tbl{display:block;overflow-x:auto;}
+.tab-n-warn{background:var(--color-text-warning);}
+.info-sec{margin-bottom:18px;}
+.info-h{font-size:14px;font-weight:600;margin:4px 0 8px;}
+body.fig-full .side,body.fig-full .app-header{display:none;}
+body.fig-full .app{grid-template-columns:minmax(0,1fr);}
+body.fig-full .app .canvas-outer{height:calc(100vh - 150px);}
 @media (min-width:901px) and (min-height:640px){
+  body.fig-full .app .canvas-outer{height:auto;}
   html,body{height:100%;}
   body{display:flex;flex-direction:column;overflow:hidden;}
   .app-header{flex:none;width:100%;}
@@ -199,6 +214,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
   #fig-legend{font-size:11px;line-height:1.5;}
 }
 @media (max-width:900px){
+  .main{order:-1;}
   .app{grid-template-columns:minmax(0,1fr);}
   .side{position:static;max-height:none;overflow:visible;}
   .app .canvas-outer{height:min(85vw,560px);min-height:320px;}
@@ -207,6 +223,12 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
 
 <div class="app">
 <aside class="side">
+  <div class="ltabs" role="tablist">
+    <button class="ltab on" data-lt="input" onclick="showLTab('input')">入力</button>
+    <button class="ltab" data-lt="result" id="ltab-result" onclick="showTab(LAST_SUB||'checks')">結果</button>
+    <button class="ltab" data-lt="info" onclick="showLTab('info')">解説</button>
+  </div>
+  <div class="lpane" id="lp-input">
   <section class="panel">
     <div class="panel-h panel-h-row">1. 鎖（5′→3′）<button class="btn-small" onclick="bulkOpen()" title="複数の配列をまとめて入力">一括入力はこちらをクリック</button></div>
     <div id="bulk-box" class="bulk-box" hidden>
@@ -241,47 +263,21 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
     <div class="tips" style="margin-top:6px">鎖の濃度は 1. の各鎖の µM 欄で設定します。配列・対合・条件を変えると、図と予測は自動で更新されます。</div>
     <button class="link-btn" onclick="showTab('tips');document.getElementById('tab-tips').scrollIntoView({behavior:'smooth',block:'start'})">条件の決め方（バッファー・濃度・手順）›</button>
   </section>
-</aside>
-<main class="main">
-  <div id="verdict-bar" class="verdict-bar vb-idle" onclick="showTab('checks')">配列を入力してください。</div>
-  <div class="toolbar">
-    <select id="shape-select" onchange="draw()" title="図の形">
-      <option value="auto">形：自動推定</option>
-      <option value="dsDNA">dsDNA</option>
-      <option value="flap">Flap</option>
-      <option value="hj">Holliday Junction</option>
-      <option value="ssFork">ssFork</option>
-      <option value="dsFork">dsFork</option>
-      <option value="hairpin">Hairpin</option>
-    </select>
-    <label class="tb-check"><input type="checkbox" id="show-overlay" checked onchange="if(lastShape)renderScene();">予測を重ねる</label>
-    <label class="tb-check"><input type="checkbox" id="show-index" checked onchange="if(lastShape)renderScene();">10 nt 目盛り</label>
-    <span class="tb-sep"></span>
-    <span class="tb-label">ズーム</span>
-    <input type="range" id="zoom-slider" min="30" max="300" value="100" step="5" style="width:90px" oninput="setZoom(+this.value)" title="図の上でマウスホイールでも拡大縮小できます">
-    <span id="zoom-label" class="tb-label" style="min-width:34px">100%</span>
-    <button class="btn-small" onclick="setZoom(100);centerView()">リセット</button>
-    <button class="btn-small" onclick="centerView()">中央</button>
-    <span class="tb-sep"></span>
-    <button class="btn-small" onclick="rotateView(-90)" title="左に 90° 回転">↺</button>
-    <button class="btn-small" onclick="rotateView(90)" title="右に 90° 回転">↻</button>
-    <button class="btn-small" onclick="resetRotation()">0°</button>
   </div>
-  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas><div id="jpop" class="jpop" hidden></div></div>
-  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点（クリックで位置を切り替え）、赤破線＝競合ペアリング。図はドラッグで移動、マウスホイールで拡大縮小できます。</div>
-  <div class="tabs" role="tablist">
-    <button class="tab" data-tab="checks" onclick="showTab('checks')">設計チェック</button>
-    <button class="tab" data-tab="arms" onclick="showTab('arms')">アーム</button>
-    <button class="tab" data-tab="curves" onclick="showTab('curves')">冷却曲線</button>
-    <button class="tab" data-tab="cx" onclick="showTab('cx')">複合体</button>
-    <button class="tab" data-tab="tips" onclick="showTab('tips')">実験条件のヒント</button>
-    <button class="tab" data-tab="model" onclick="showTab('model')">モデル・文献</button>
-  </div>
+  <div class="lpane" id="lp-result" hidden>
+    <div class="tabs subtabs" role="tablist">
+      <button class="tab" data-tab="checks" onclick="showTab('checks')">チェック</button>
+      <button class="tab" data-tab="arms" onclick="showTab('arms')">アーム</button>
+      <button class="tab" data-tab="curves" onclick="showTab('curves')">冷却曲線</button>
+      <button class="tab" data-tab="cx" onclick="showTab('cx')">複合体</button>
+    </div>
   <div class="tab-panel" id="tab-checks"></div>
   <div class="tab-panel" id="tab-arms"></div>
   <div class="tab-panel" id="tab-curves"></div>
   <div class="tab-panel" id="tab-cx"></div>
-  <div class="tab-panel" id="tab-tips"><div class="tips-doc">
+  </div>
+  <div class="lpane" id="lp-info" hidden>
+  <div class="info-sec" id="tab-tips"><h3 class="info-h">実験条件のヒント</h3><div class="tips-doc">
     <p class="tips-lead">決まった「正解」はなく、アニーリングした DNA をその後どの実験に使うかで決めます。研究室の既存プロトコルや、同じ因子を扱った論文の条件に合わせるのが第一です。以下は一般によく使われる条件と、決めるときの考え方です。</p>
     <div class="tips-grid">
       <section><h4>バッファー</h4>
@@ -341,7 +337,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
       <li>会合速度定数は配列・塩濃度で 1 桁程度変わります。DNA の会合・鎖置換の速度論の例：Zhang DY, Winfree E. (2009) Control of DNA strand displacement kinetics using toehold exchange. <i>J Am Chem Soc</i> 131:17303–17314. doi:10.1021/ja906987s</li>
     </ol>
   </div></div>
-  <div class="tab-panel" id="tab-model"><div class="an-model">
+  <div class="info-sec" id="tab-model"><h3 class="info-h">モデルと限界・参考文献</h3><div class="an-model">
   <div>・95 °C→0 °C の各温度で熱平衡を仮定（ゆっくり冷却した場合の近似）。速い冷却・高濃度での速度論的トラップは扱いません。<br>
   ・全鎖の全組合せ（各鎖1コピー、ホモ二量体は別途）について、逆平行ヘリックス（WC 対＋孤立した単一ミスマッチ可）を探索し、両立するヘリックスの組合せ（構造）を列挙して分配関数を計算 → 質量作用則で各複合体濃度を解いています（NUPACK と同じ考え方の簡易版）。<br>
   ・各ヘリックスは2状態（形成/非形成）近似。ただし分岐点付近で重なり合うヘリックスは数 nt 短くした候補も加え、分岐点のずれ・フラップ平衡化を表現しています。<br>・分子間ヘリックスには開始項。同じ複合体内で環を閉じるヘリックスには、2本鎖間なら内部ループ/バルジ（SantaLucia &amp; Hicks 2004）、3本以上なら多分岐ループ（ViennaRNA dna_mathews2004.par: ΔG37 = 3.0 + 0.2×分岐数 + 0.2×不対塩基数, ΔH = 9.0 kcal/mol）の罰則を課します（環上の不対塩基数は近似）。<br>・ダングリングエンド・コアキシャルスタッキング（ニック/分岐点での積み重なりによる安定化）・シュードノット・G-quadruplex 等は未考慮。そのため HJ などは実際より不安定側に、分岐点付近の弱い対合は過大評価される場合があります。<br>
@@ -356,6 +352,37 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
   Seeman NC. (1982) J Theor Biol 99:237–247（immobile junction の設計原理）<br>
   Dirks RM, Bois JS, Schaeffer JM, Winfree E, Pierce NA. (2007) SIAM Rev 49:65–88（多鎖系の分配関数と平衡濃度の考え方）</div>
   </div></div>
+  </div>
+</aside>
+<main class="main">
+  <div id="verdict-bar" class="verdict-bar vb-idle" onclick="showTab('checks')">配列を入力してください。</div>
+  <div class="toolbar">
+    <select id="shape-select" onchange="draw()" title="図の形">
+      <option value="auto">形：自動推定</option>
+      <option value="dsDNA">dsDNA</option>
+      <option value="flap">Flap</option>
+      <option value="hj">Holliday Junction</option>
+      <option value="ssFork">ssFork</option>
+      <option value="dsFork">dsFork</option>
+      <option value="hairpin">Hairpin</option>
+    </select>
+    <label class="tb-check"><input type="checkbox" id="show-overlay" checked onchange="if(lastShape)renderScene();">予測を重ねる</label>
+    <label class="tb-check"><input type="checkbox" id="show-index" checked onchange="if(lastShape)renderScene();">10 nt 目盛り</label>
+    <span class="tb-sep"></span>
+    <span class="tb-label">ズーム</span>
+    <input type="range" id="zoom-slider" min="30" max="300" value="100" step="5" style="width:90px" oninput="setZoom(+this.value)" title="図の上でマウスホイールでも拡大縮小できます">
+    <span id="zoom-label" class="tb-label" style="min-width:34px">100%</span>
+    <button class="btn-small" onclick="setZoom(100);centerView()">リセット</button>
+    <button class="btn-small" onclick="centerView()">中央</button>
+    <span class="tb-sep"></span>
+    <button class="btn-small" onclick="rotateView(-90)" title="左に 90° 回転">↺</button>
+    <button class="btn-small" onclick="rotateView(90)" title="右に 90° 回転">↻</button>
+    <button class="btn-small" onclick="resetRotation()">0°</button>
+    <span class="tb-sep"></span>
+    <button class="btn-small" id="fs-btn" onclick="toggleFull()" title="図を全画面表示（F キーで切り替え、Esc で戻る）">⛶ 全画面</button>
+  </div>
+  <div class="canvas-outer" id="canvas-outer"><canvas id="cv"></canvas><div id="jpop" class="jpop" hidden></div></div>
+  <div class="tips" id="fig-legend">文字＝塩基（淡い文字は対合しない部分）、色の帯＝各鎖（5′→3′）。バッジ＝アームの形成率（緑 ≥90%・橙 60–90%・赤 &lt;60%。90% 未満は塩基対の線も同色）、⇄＝動きうる分岐点（クリックで位置を切り替え）、赤破線＝競合ペアリング。図はドラッグで移動、マウスホイールで拡大縮小、F キーまたは「⛶ 全画面」で全画面表示。</div>
   <div id="an-result" hidden></div>
   <div id="check-result" hidden></div>
 </main>
@@ -409,6 +436,20 @@ function wheelZoomApply(){
   }
   blit();
 }
+// shrink the figure so it fits the frame (used once on small screens)
+function fitView(){
+  if(!offscreen)return;
+  var outer=document.getElementById('canvas-outer');
+  for(var i=0;i<3;i++){
+    var d=getRotDims(),r=Math.min(outer.clientWidth/d.w,outer.clientHeight/d.h);
+    if(r>=0.98)break;
+    var next=Math.max(30,Math.floor(zoom*100*r*0.97));
+    if(next===Math.round(zoom*100))break;
+    setZoom(next);
+  }
+  centerView();
+}
+var FIT_ONCE=window.matchMedia&&window.matchMedia('(max-width:900px)').matches;
 function centerView(){
   if(!offscreen)return;
   var outer=document.getElementById('canvas-outer');
@@ -694,6 +735,7 @@ function defaultSelect(){
 }
 function runDetect(){
   AUTO.detT=null;
+  setTimeout(function(){if(FIT_ONCE&&offscreen){FIT_ONCE=false;fitView();}},0);
   var keep=Object.keys(appliedKeys);
   autoDetect();candBoxes();
   var n=0;
@@ -710,11 +752,41 @@ function schedulePredict(ms){
     try{anRunCore();}catch(e){console.error(e);if(vb){vb.className='verdict-bar vb-bad';vb.textContent='予測でエラー: '+(e.message||e);}}
   },ms==null?300:ms);
 }
-function showTab(name){
-  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.tab===name);});
-  document.querySelectorAll('.tab-panel').forEach(function(p){p.hidden=(p.id!=='tab-'+name);});
-  try{localStorage.setItem('dna-anneal-tab',name);}catch(e){}
+var LAST_SUB='checks';
+var LTAB_OF={checks:'result',arms:'result',curves:'result',cx:'result',tips:'info',model:'info'};
+function showLTab(t){
+  document.querySelectorAll('.ltab').forEach(function(b){b.classList.toggle('on',b.dataset.lt===t);});
+  document.querySelectorAll('.lpane').forEach(function(p){p.hidden=(p.id!=='lp-'+t);});
+  var sd=document.querySelector('.side');if(sd)sd.scrollTop=0;
 }
+function showTab(name){
+  var lt=LTAB_OF[name]||'input';
+  showLTab(lt);
+  if(lt==='result'){
+    LAST_SUB=name;
+    document.querySelectorAll('.subtabs .tab').forEach(function(t){t.classList.toggle('on',t.dataset.tab===name);});
+    document.querySelectorAll('#lp-result .tab-panel').forEach(function(p){p.hidden=(p.id!=='tab-'+name);});
+    try{localStorage.setItem('dna-anneal-tab',name);}catch(e){}
+  }else if(lt==='info'){
+    var el=document.getElementById('tab-'+name);if(el)el.scrollIntoView({block:'start'});
+  }
+}
+// ---- figure fullscreen (v77) ----
+function toggleFull(on){
+  if(on==null)on=!document.body.classList.contains('fig-full');
+  document.body.classList.toggle('fig-full',on);
+  var b=document.getElementById('fs-btn');if(b)b.textContent=on?'⛶ 元に戻す':'⛶ 全画面';
+  requestAnimationFrame(function(){if(offscreen){blit();centerView();}});
+}
+document.addEventListener('keydown',function(e){
+  var t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+  if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggleFull();e.preventDefault();}
+  else if(e.key==='Escape'&&document.body.classList.contains('fig-full')){
+    var p=document.getElementById('jpop');if(p&&!p.hidden)return;
+    toggleFull(false);
+  }
+},true);
 function applyC(did,silent){
   var el=document.getElementById(did);if(!el)return;
   var key=el.dataset.key;if(appliedKeys[key])return;
@@ -2474,7 +2546,7 @@ function anRunCore(){
   }
   if(truncated)warns.push(['warn','候補ヘリックスが多いため弱いものを省略して計算しました（上位 '+K+' 本）。']);
   var infos=[];
-  if(lastShape==='hj')infos.push('Holliday junction は Mg²⁺ の有無で形が変わります（Mg²⁺ ありで stacked-X、なしで開いた形）。このツールは形の変化は計算していないので、条件は「実験条件のヒント」タブを参照してください。');
+  if(lastShape==='hj')infos.push('Holliday junction は Mg²⁺ の有無で形が変わります（Mg²⁺ ありで stacked-X、なしで開いた形）。このツールは形の変化は計算していないので、条件は「解説」タブの「実験条件のヒント」を参照してください。');
   if(!warns.length)warns.push(['good','大きな問題は見つかりませんでした（このモデルの範囲で）。']);
   P.checks+=('<ul class="an-warn-list">'+warns.map(function(w){return '<li class="an-'+w[0]+'">'+(w[0]==='good'?'✓ ':w[0]==='warn'?'⚠ ':'✗ ')+w[1]+'</li>';}).join('')
     +infos.map(function(t){return '<li class="an-info">ℹ '+t+'</li>';}).join('')+'</ul>');
@@ -2525,7 +2597,8 @@ function anRunCore(){
   document.getElementById('tab-cx').innerHTML=P.cx;
   var cr=document.getElementById('check-result'),crv=document.getElementById('check-result-view');if(cr&&crv)crv.innerHTML=cr.innerHTML;
   var tc=document.querySelector('.tab[data-tab="checks"]');
-  if(tc)tc.innerHTML='設計チェック'+(nBad?'<span class="tab-n">'+nBad+'</span>':'');
+  if(tc)tc.innerHTML='チェック'+(nBad?'<span class="tab-n">'+nBad+'</span>':'');
+  var lr=document.getElementById('ltab-result');if(lr)lr.innerHTML='結果'+(nBad?'<span class="tab-n">'+nBad+'</span>':(nWarn?'<span class="tab-n tab-n-warn">'+nWarn+'</span>':''));
   if(AN.last.states.length)vb.querySelector('.vb-sub').insertAdjacentHTML('beforeend',' · <b>図の ⇄ をクリックすると分岐点の位置を切り替えられます</b>');
   jpopClose();
   if(lastShape&&offscreen)figDraw();
@@ -2632,7 +2705,7 @@ function anApplyRef(){
 }
 
 renderStrands();initPan();figClickInit();wheelZoomInit();
-(function(){var t='checks';try{t=localStorage.getItem('dna-anneal-tab')||'checks';}catch(e){}if(!document.getElementById('tab-'+t))t='checks';showTab(t);})();
+(function(){var t='checks';try{t=localStorage.getItem('dna-anneal-tab')||'checks';}catch(e){}if(LTAB_OF[t]!=='result')t='checks';showTab(t);showLTab('input');})();
 window.addEventListener('resize',function(){clearTimeout(AUTO.rsT);AUTO.rsT=setTimeout(function(){if(offscreen)blit();},120);});
 setTimeout(runDetect,0);
 var outerEl=document.getElementById('canvas-outer');

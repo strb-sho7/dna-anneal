@@ -24,17 +24,17 @@ Nothing to install. All calculations run in your browser, and sequences are neve
 
 ## How to use
 
-Input and settings are on the left; the verdict, the figure and the results are on the right. The figure and the prediction update automatically whenever a sequence, a pairing or a condition changes, so there are no buttons to press.
+The left column has three tabs (input, results, notes); the right side shows the verdict bar and the figure, which fills the rest of the window. The figure and the prediction update automatically whenever a sequence, a pairing or a condition changes, so there are no buttons to press.
 
 1. **Strands**: enter each strand's sequence (5'→3') and its concentration (µM). With "一括入力はこちらをクリック" (bulk input) you can enter several strands at once, one per line as "name, sequence" or "name sequence" (the name is optional). FASTA and spreadsheet columns (name, sequence, concentration) are recognised too, and pasting several lines into a sequence box opens the same panel.
 2. **Pairings to design**: complementary regions are listed as candidates, and a non-overlapping set is checked by default. Adjust the checks so that only the pairings you intend are selected; the checked set becomes the *designed structure*.
 3. **Conditions**: set Na⁺ / Mg²⁺ and the working temperature.
 4. **Verdict bar (top right)**: always shows whether the design works, e.g. "✓ design yield 99.9%" or "✗ 3 problems". Click it to open the design-check tab.
-5. **Figure**: drag to pan; zoom with the mouse wheel or a trackpad pinch. bases are shown as letters, each strand as a continuous coloured band running 5′→3′, and unpaired bases as faint letters. The prediction is overlaid (toggle with "予測を重ねる"):
+5. **Figure**: drag to pan; zoom with the mouse wheel or a trackpad pinch. "⛶ 全画面" or the F key shows the figure full-window; press it again or Esc to return. Bases are shown as letters, each strand as a continuous coloured band running 5′→3′, and unpaired bases as faint letters. The prediction is overlaid (toggle with "予測を重ねる"):
    - arm formation badges (green ≥90%, orange 60–90%, red <60%; arms below 90% also get their base-pair lines in that colour)
    - ⇄ on mobile branch points. Click it to list the positions the branch point can take with their populations, and step through them with ◀ ▶ (or the ← → keys); the figure redraws at the chosen position, starting from the most populated one.
    - red dashed boxes around competing pairings
-6. **Tabs below the figure**:
+6. **Results and notes tabs on the left** (clicking the verdict bar opens the results check):
    - **Design check**: ✗ for problems, ⚠ for warnings, ✓ when nothing is found
    - **Arms**: fraction formed, ΔG, isolated Tm, T50 in context
    - **Cooling curves**: fraction of each arm and each complex versus temperature
