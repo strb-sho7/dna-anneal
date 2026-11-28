@@ -274,6 +274,21 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
           <li>鎖の比を少しずつ変えて native PAGE で確認し、余りのない比を決めます。</li>
           <li>結晶化に使う場合は、アニーリング後に native PAGE や陰イオン交換で目的の複合体を精製しておくと確実です。</li>
         </ul></section>
+      <section><h4>標識 DNA を使うとき</h4>
+        <ul>
+          <li>標識鎖をできるだけすべて二本鎖にしたいときは、相補の非標識鎖を少し多めにします（1.1–1.5 倍程度がよく使われます）。</li>
+          <li>理由：平衡の計算上は 1:1 でもほぼ全部組みますが、実際は濃度測定やピペッティングの誤差が数 % あり、相補鎖が足りない分だけ標識鎖が単鎖で残るためです。ツールで 1:1 でも 100% と出るのは、濃度が正確な場合の値です。</li>
+          <li>注意：余った非標識鎖（単鎖や一部だけ組んだ複合体）はゲル上では見えませんが、タンパク質に結合しえます。競合物として働き、見かけの結合が弱くなることがあります。一本鎖 DNA に結合する因子では特に注意し、過剰は必要最小限にします。</li>
+          <li>Fork や HJ などの多本鎖基質で標識鎖以外を多めにすると、余った鎖どうしで部分構造ができます。1. の濃度を変えて「複合体」タブで確認できます。</li>
+        </ul></section>
+      <section><h4>濃度でどれくらい変わるか</h4>
+        <ul>
+          <li>二本鎖の形成は 2 分子の反応なので、濃度が高いほど安定です。目安として、<b>濃度が 10 倍になると Tm は約 3–6 °C 上がります</b>（アームが短いほど大きい）。</li>
+          <li>このツールでの例：15 bp アームの HJ の T50 は 0.01 µM で約 46 °C、1 µM で約 53 °C、100 µM で約 59 °C。10 bp の二本鎖の 37 °C での形成率は 0.01 µM で 1%、1 µM で 44%、100 µM で 92%。</li>
+          <li>使う温度が Tm より十分低ければ（目安 15–20 °C 以上）、濃度による差はほとんどありません。15 bp アームの HJ は 25 °C なら 0.01–100 µM のどれでも 99.9% です。差が出るのは、アームが短い・温度が高い・塩が少ないなど、Tm に近い条件のときです。</li>
+          <li>速さも変わります。低濃度ほど鎖が出会うのに時間がかかり、会合速度定数を 10⁶ M⁻¹s⁻¹ 程度とすると、半分が組むまでの時間は 1 µM で約 1 秒、10 nM で約 2 分、1 nM で約 20 分です<sup>3</sup>。ゆっくり冷やせば nM でも問題になりにくいですが、急冷や短時間では組み切らないことがあります。</li>
+          <li>決まった「目安濃度」はありませんが、1–10 µM 程度でアニーリングしてから使う濃度に希釈するのが確実です。希釈後に使う温度で解離しないかは、1. の濃度と評価温度を実際の値にして確認できます。</li>
+        </ul></section>
       <section><h4>アニーリングの手順</h4>
         <ul>
           <li>95 °C で数分加熱し、数時間かけて室温までゆっくり冷やします（ヒートブロックの電源を切って放置、またはサーマルサイクラーでゆっくり降温）。</li>
@@ -289,6 +304,7 @@ body{font-family:var(--font-sans);padding:0 16px;background:var(--color-backgrou
     <ol class="tips-refs">
       <li>Duckett DR, Murchie AIH, Diekmann S, von Kitzing E, Kemper B, Lilley DMJ. (1988) The structure of the Holliday junction, and its resolution. <i>Cell</i> 55:79–89. doi:10.1016/0092-8674(88)90011-6</li>
       <li>Cavaluzzi MJ, Borer PN. (2004) Revised UV extinction coefficients for nucleoside-5′-monophosphates and unpaired DNA and RNA. <i>Nucleic Acids Res</i> 32:e13. doi:10.1093/nar/gnh015</li>
+      <li>会合速度定数は配列・塩濃度で 1 桁程度変わります。DNA の会合・鎖置換の速度論の例：Zhang DY, Winfree E. (2009) Control of DNA strand displacement kinetics using toehold exchange. <i>J Am Chem Soc</i> 131:17303–17314. doi:10.1021/ja906987s</li>
     </ol>
   </div></div>
   <div class="tab-panel" id="tab-model"><div class="an-model">
